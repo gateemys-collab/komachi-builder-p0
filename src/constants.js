@@ -3,11 +3,17 @@ export const CELL_SIZE = 1.6; // 1.6m per fine grid cell => 2x2 building = 3.2m 
 export const BOARD_EXTENT = GRID_SIZE * CELL_SIZE;
 export const HALF_BOARD = BOARD_EXTENT * 0.5;
 
-export const STORAGE_KEY = 'komachi_builder_p0_v1';
+export const STORAGE_KEY = 'komachi_builder_p1_v1';
 
-// Item definitions: 8 placeable objects + road (9 total)
-// Ordered so opening dock exposes road, house, bakery immediately
+export const DOCK_CATEGORIES = [
+  { id: 'path', label: '路与廊' },
+  { id: 'building', label: '建筑' },
+  { id: 'prop', label: '小景' },
+];
+
+// Expanded P1 catalog: 4 paths + 8 buildings + 8 props = 20 items
 export const ITEM_DEFS = {
+  // --- 路与廊 (path) ---
   road: {
     id: 'road',
     name: '石板路',
@@ -21,6 +27,47 @@ export const ITEM_DEFS = {
     isRoad: true,
     dockOrder: 0,
   },
+  plaza: {
+    id: 'plaza',
+    name: '广场铺面',
+    shortName: '广场',
+    category: 'path',
+    w: 1,
+    d: 1,
+    rotatable: false,
+    walkable: true,
+    dragPaint: true,
+    isRoad: true,
+    role: 'plaza',
+    dockOrder: 1,
+  },
+  engawa: {
+    id: 'engawa',
+    name: '长檐连廊',
+    shortName: '连廊',
+    category: 'path',
+    w: 1,
+    d: 1,
+    rotatable: true,
+    walkable: true,
+    isRoad: true,
+    dockOrder: 2,
+  },
+  stepping_stone: {
+    id: 'stepping_stone',
+    name: '飞石小径',
+    shortName: '飞石径',
+    category: 'path',
+    w: 1,
+    d: 1,
+    rotatable: false,
+    walkable: true,
+    dragPaint: true,
+    isRoad: true,
+    dockOrder: 3,
+  },
+
+  // --- 建筑 (building) ---
   house: {
     id: 'house',
     name: '临街木屋',
@@ -33,20 +80,7 @@ export const ITEM_DEFS = {
     needsRoad: true,
     role: 'home',
     capacity: 2,
-    dockOrder: 1,
-  },
-  bakery: {
-    id: 'bakery',
-    name: '面包铺',
-    shortName: '面包铺',
-    category: 'building',
-    w: 2,
-    d: 2,
-    rotatable: true,
-    walkable: false,
-    needsRoad: true,
-    role: 'shop',
-    dockOrder: 2,
+    dockOrder: 10,
   },
   corner_house: {
     id: 'corner_house',
@@ -60,7 +94,35 @@ export const ITEM_DEFS = {
     needsRoad: true,
     role: 'home',
     capacity: 2,
-    dockOrder: 3,
+    dockOrder: 11,
+  },
+  courtyard_house: {
+    id: 'courtyard_house',
+    name: '庭院町家',
+    shortName: '庭院宅',
+    category: 'building',
+    w: 2,
+    d: 2,
+    rotatable: true,
+    walkable: false,
+    needsRoad: true,
+    role: 'home',
+    capacity: 2,
+    dockOrder: 12,
+  },
+  bakery: {
+    id: 'bakery',
+    name: '面包铺',
+    shortName: '面包铺',
+    category: 'building',
+    w: 2,
+    d: 2,
+    rotatable: true,
+    walkable: false,
+    needsRoad: true,
+    role: 'shop',
+    bubbleText: '刚出炉的面包香',
+    dockOrder: 13,
   },
   stationery: {
     id: 'stationery',
@@ -73,33 +135,85 @@ export const ITEM_DEFS = {
     walkable: false,
     needsRoad: true,
     role: 'shop',
-    dockOrder: 4,
+    bubbleText: '挑了一本和纸手账',
+    dockOrder: 14,
   },
-  engawa: {
-    id: 'engawa',
-    name: '长檐连廊',
-    shortName: '连廊',
-    category: 'path',
+  teahouse: {
+    id: 'teahouse',
+    name: '甘味茶屋',
+    shortName: '茶屋',
+    category: 'building',
+    w: 2,
+    d: 2,
+    rotatable: true,
+    walkable: false,
+    needsRoad: true,
+    role: 'shop',
+    bubbleText: '来一碗抹茶团子',
+    dockOrder: 15,
+  },
+  bookstore: {
+    id: 'bookstore',
+    name: '古书店',
+    shortName: '古书店',
+    category: 'building',
+    w: 2,
+    d: 2,
+    rotatable: true,
+    walkable: false,
+    needsRoad: true,
+    role: 'shop',
+    bubbleText: '淘到一本旧画册',
+    dockOrder: 16,
+  },
+  post_office: {
+    id: 'post_office',
+    name: '小邮局',
+    shortName: '邮局',
+    category: 'building',
+    w: 2,
+    d: 2,
+    rotatable: true,
+    walkable: false,
+    needsRoad: true,
+    role: 'shop',
+    bubbleText: '寄出一封明信片',
+    dockOrder: 17,
+  },
+
+  // --- 小景与摆设 (prop) ---
+  tree: {
+    id: 'tree',
+    name: '街角绿树',
+    shortName: '绿树',
+    category: 'prop',
     w: 1,
     d: 1,
     rotatable: true,
-    walkable: true,
-    isRoad: true,
-    dockOrder: 5,
+    walkable: false,
+    dockOrder: 20,
   },
-  plaza: {
-    id: 'plaza',
-    name: '广场铺面',
-    shortName: '广场',
-    category: 'path',
+  maple: {
+    id: 'maple',
+    name: '红叶枫树',
+    shortName: '红枫',
+    category: 'prop',
     w: 1,
     d: 1,
-    rotatable: false,
-    walkable: true,
-    dragPaint: true,
-    isRoad: true,
-    role: 'plaza',
-    dockOrder: 6,
+    rotatable: true,
+    walkable: false,
+    dockOrder: 21,
+  },
+  bamboo: {
+    id: 'bamboo',
+    name: '翠竹丛',
+    shortName: '翠竹',
+    category: 'prop',
+    w: 1,
+    d: 1,
+    rotatable: true,
+    walkable: false,
+    dockOrder: 22,
   },
   bench: {
     id: 'bench',
@@ -109,32 +223,69 @@ export const ITEM_DEFS = {
     w: 1,
     d: 1,
     rotatable: true,
-    walkable: true, // small enough that pedestrians share its square / pause beside it
+    walkable: true,
     role: 'rest',
-    dockOrder: 7,
+    bubbleText: '坐下吹会儿风',
+    dockOrder: 23,
   },
-  tree: {
-    id: 'tree',
-    name: '街角树',
-    shortName: '树',
+  lantern: {
+    id: 'lantern',
+    name: '石灯笼',
+    shortName: '石灯笼',
     category: 'prop',
     w: 1,
     d: 1,
     rotatable: true,
     walkable: false,
-    dockOrder: 8,
+    dockOrder: 24,
+  },
+  shrine_gate: {
+    id: 'shrine_gate',
+    name: '小鸟居',
+    shortName: '鸟居',
+    category: 'prop',
+    w: 1,
+    d: 1,
+    rotatable: true,
+    walkable: true,
+    isRoad: true,
+    dockOrder: 25,
+  },
+  postbox: {
+    id: 'postbox',
+    name: '复古邮筒',
+    shortName: '邮筒',
+    category: 'prop',
+    w: 1,
+    d: 1,
+    rotatable: true,
+    walkable: false,
+    dockOrder: 26,
+  },
+  well: {
+    id: 'well',
+    name: '庭院水井',
+    shortName: '水井',
+    category: 'prop',
+    w: 1,
+    d: 1,
+    rotatable: true,
+    walkable: false,
+    dockOrder: 27,
   },
 };
 
-export const DOCK_ORDER = Object.values(ITEM_DEFS)
-  .sort((a, b) => a.dockOrder - b.dockOrder)
-  .map((item) => item.id);
+export function getItemsByCategory(catId) {
+  return Object.values(ITEM_DEFS)
+    .filter((it) => it.category === catId)
+    .sort((a, b) => a.dockOrder - b.dockOrder);
+}
 
 export const ZOOM_PRESETS = {
-  far: 34,   // Wide neighborhood layout view
-  near: 16.5, // Close-up people & shopfront view
-  min: 13.5,
-  max: 42,
+  far: 34,
+  near: 16.5,
+  min: 12.5,
+  max: 44,
 };
 
 export const TIME_PRESETS = {

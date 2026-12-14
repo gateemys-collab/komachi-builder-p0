@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#e6e1d6">
-  <title>小町营造所 · P0</title>
+  <title>小町营造所</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16l12-9 12 9' fill='none' stroke='%233d5a6c' stroke-width='3'/%3E%3Crect x='8' y='15' width='16' height='12' fill='%23ebe4d6' stroke='%233d5a6c' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
   <script type="importmap">
@@ -19,22 +19,31 @@
 <body data-time="day">
   <canvas id="game"></canvas>
 
-  <!-- World-space floating badges (unconnected road warnings, etc.) -->
+  <!-- World-space floating badges & gentle resident life bubbles -->
   <div id="worldBadges" aria-live="polite"></div>
+  <div id="worldBubbles" aria-hidden="true"></div>
 
-  <!-- Quiet top-right status & view controls (no large top-left title banner) -->
+  <!-- Quiet top bar -->
   <header id="topBar">
     <div class="pill stats-pill" id="statsPill" title="街坊概况">
       <span class="stat-item"><i class="dot dot-res"></i>住民 <b id="statResidents">0</b></span>
       <span class="sep"></span>
       <span class="stat-item"><i class="dot dot-shop"></i>店铺 <b id="statShops">0</b></span>
+      <span class="sep"></span>
+      <span class="stat-item"><i class="dot dot-combo"></i>街景 <b id="statCombos">0/8</b></span>
     </div>
     <div class="pill-group">
+      <button class="pill icon-btn" id="journalBtn" type="button" aria-label="小町手账" title="街景图鉴与居民心愿">
+        <span>📖</span><span class="btn-label">手账</span>
+      </button>
+      <button class="pill icon-btn" id="speedBtn" type="button" aria-label="切换倍速" title="切换 1x / 2x 节奏">
+        <span id="speedLabel">1×</span>
+      </button>
       <button class="pill icon-btn" id="timeBtn" type="button" aria-label="切换晴天与黄昏" title="切换晴天 / 黄昏">
         <span id="timeIcon">☀</span><span class="btn-label" id="timeLabel">晴昼</span>
       </button>
       <button class="pill icon-btn" id="zoomBtn" type="button" aria-label="切换远近视角" title="切换远景 / 近景">
-        <span id="zoomLabel">远景</span>
+        <span id="zoomLabel">拉近</span>
       </button>
       <button class="pill icon-btn" id="undoBtn" type="button" aria-label="撤销上一步" title="撤销 (Ctrl+Z)" disabled>
         <span>↶</span><span class="btn-label">撤销</span>
@@ -43,7 +52,7 @@
     </div>
   </header>
 
-  <!-- Subtle one-time onboarding hint (fades after first placement) -->
+  <!-- Subtle one-time onboarding hint -->
   <div id="onboardHint" role="status">
     <span>点底部建筑摆在路旁，再拖一段石板路接通</span>
   </div>
@@ -51,20 +60,34 @@
   <!-- Non-blocking subtle toast -->
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Contextual action bar: ONLY visible when placing a building or selecting an existing item -->
+  <!-- Contextual action bar: ONLY visible when placing/painting/selecting -->
   <div id="contextBar" hidden>
     <div class="context-head" id="contextTitle">住宅</div>
     <div class="context-actions" id="contextActions"></div>
   </div>
 
-  <!-- Compact bottom build dock -->
+  <!-- Compact bottom build dock with 3 quiet category tabs -->
   <nav id="buildDock" aria-label="建造栏">
+    <div class="dock-cats" id="dockCats" role="tablist" aria-label="建造分类"></div>
+    <div class="dock-sep"></div>
     <div class="dock-scroll" id="dockItems"></div>
   </nav>
 
-  <!-- Lightweight overflow menu (reset town / sound toggle / controls) -->
+  <!-- Town Journal Popover: Resident Wishes & Street Combo Collection -->
+  <section id="journalPopover" hidden role="dialog" aria-label="小町手账">
+    <div class="journal-head">
+      <div class="journal-tabs">
+        <button class="j-tab active" data-jtab="wishes" type="button">居民心愿</button>
+        <button class="j-tab" data-jtab="combos" type="button">街景图鉴</button>
+      </div>
+      <button class="j-close" id="journalCloseBtn" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="journal-body" id="journalBody"></div>
+  </section>
+
+  <!-- Lightweight overflow menu -->
   <div id="menuPopover" hidden role="dialog" aria-label="街坊选项">
-    <div class="menu-title">小町营造所 · P0</div>
+    <div class="menu-title">小町营造所</div>
     <button class="menu-row" id="soundToggleBtn" type="button">
       <span>环境木石音效</span>
       <b id="soundState">开</b>
@@ -75,10 +98,10 @@
     </button>
     <div class="menu-divider"></div>
     <div class="menu-help">
-      <div><b>铺路 / 广场</b>：点选后在地面拖动连续铺设</div>
-      <div><b>建筑 / 景物</b>：点选后拖移调整，点确认落位</div>
-      <div><b>镜头</b>：单指拖动平移 · 双指捏合缩放 · 滚轮缩放</div>
-      <div><b>编辑</b>：点选已有建筑可旋转、搬移或拆除</div>
+      <div><b>铺路 / 广场 / 飞石</b>：拖动连续铺设，往回拖可修剪</div>
+      <div><b>建筑 / 小景</b>：点选后拖移调整，点确认落位</div>
+      <div><b>街景发现</b>：相邻搭配不同店与小景可解锁手账图鉴</div>
+      <div><b>镜头</b>：单指平移 · 双指缩放 · 滚轮缩放 · R 旋转</div>
     </div>
   </div>
 

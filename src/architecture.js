@@ -524,77 +524,549 @@ export function buildBenchMesh(mats) {
   return root;
 }
 
+// 10. 飞石小径 (Japanese courtyard stepping stones in raked gravel, 1x1 walkable)
+export function buildSteppingStoneMesh(mats, variant = 0) {
+  const root = new THREE.Group();
+  const s = CELL_SIZE;
+  addBox(root, s * 0.96, 0.035, s * 0.96, 0, 0.0175, 0, mats.gravelSand, false, true);
+
+  const stones = variant % 2 === 0
+    ? [[-0.36, -0.34, 0.24], [0.06, -0.02, 0.28], [0.38, 0.34, 0.23]]
+    : [[-0.34, 0.32, 0.23], [0.0, 0.0, 0.28], [0.36, -0.32, 0.24]];
+
+  for (const [sx, sz, r] of stones) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.08, 0.075, 7), mats.stoneCurb);
+    st.position.set(sx, 0.04, sz);
+    st.rotation.y = sx * 2.1;
+    st.receiveShadow = true;
+    root.add(st);
+  }
+  return root;
+}
+
+// 11. 庭院町家 (L-shaped traditional Japanese courtyard residence with gravel garden & bamboo fence, 2x2)
+export function buildCourtyardHouseMesh(mats) {
+  const root = new THREE.Group();
+  const s = CELL_SIZE * 2; // 3.2m
+
+  // Courtyard pale raked gravel base + bamboo fence along front-left
+  addBox(root, s - 0.16, 0.06, s - 0.16, 0, 0.03, 0, mats.gravelSand, false, true);
+  // Stepping stones to front veranda
+  for (let i = 0; i < 3; i++) {
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.07, 7), mats.stoneCurb);
+    st.position.set(0.76 - i * 0.2, 0.05, 1.15 - i * 0.42);
+    root.add(st);
+  }
+
+  // Main rear timber wing (along -Z)
+  const mw = 2.74;
+  const md = 1.48;
+  addBox(root, mw + 0.12, 0.14, md + 0.12, 0, 0.07, -0.64, mats.stoneBase);
+  addBox(root, mw, 1.32, md, 0, 0.8, -0.64, mats.plaster);
+  addBox(root, mw + 0.04, 0.48, md + 0.04, 0, 0.38, -0.64, mats.cedarDark);
+  // Timber veranda (縁側) facing the inner garden
+  addBox(root, mw - 0.2, 0.12, 0.42, 0, 0.18, 0.26, mats.hinoki);
+  addLatticeWindow(root, 1.64, 0.94, 0.1, 0.78, 0.11, 0, mats, false, 9);
+  addGableRoof(root, mw, md, 1.46, 0.76, mats, 0.24, 0.36);
+
+  // Side tea-room wing (left -X, forming cozy L-shaped courtyard)
+  const sw = 1.18;
+  const sd = 1.24;
+  addBox(root, sw + 0.1, 0.14, sd + 0.1, -0.82, 0.07, 0.66, mats.stoneBase);
+  addBox(root, sw, 1.16, sd, -0.82, 0.72, 0.66, mats.plasterWarm);
+  addLatticeWindow(root, 0.74, 0.76, -0.22, 0.72, 0.66, Math.PI * 0.5, mats, false, 4);
+  const sideRoof = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.34, 0.09, sd + 0.34), mats.kawara);
+  sideRoof.position.set(-0.82, 1.36, 0.66);
+  sideRoof.rotation.z = -0.18;
+  sideRoof.castShadow = true;
+  sideRoof.receiveShadow = true;
+  root.add(sideRoof);
+
+  // Bamboo courtyard fence & little maple shrub in courtyard corner
+  addBox(root, 1.26, 0.64, 0.07, 0.74, 0.35, 1.44, mats.bambooStem);
+  addBox(root, 0.07, 0.64, 1.06, 1.38, 0.35, 0.92, mats.bambooStem);
+  const shrub = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 1), mats.foliageLight);
+  shrub.position.set(1.06, 0.34, 0.96);
+  shrub.castShadow = true;
+  root.add(shrub);
+
+  addEaveLantern(root, 0.05, 1.18, 0.32, mats);
+  return root;
+}
+
+// 12. 甘味茶屋 (Traditional Japanese matcha & wagashi teahouse with red-cloth outdoor bench, 2x2)
+export function buildTeahouseMesh(mats) {
+  const root = new THREE.Group();
+  const bw = 2.66;
+  const bd = 2.18;
+
+  addBox(root, bw + 0.16, 0.14, bd + 0.16, 0, 0.07, -0.2, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.76, 0, 0.025, bd * 0.5 + 0.18, mats.plazaStone, false, true);
+
+  // Ground floor timber teahouse
+  const gH = 1.42;
+  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.2, mats.plasterWarm);
+  addBox(root, bw + 0.04, 0.5, bd + 0.04, 0, 0.14 + 0.25, -0.2, mats.cedarDark);
+
+  // Warm shoji windows + sliding entrance
+  addLatticeWindow(root, 0.92, 1.1, -0.58, 0.74, bd * 0.5 - 0.18, 0, mats, true, 3);
+  addLatticeWindow(root, 1.14, 0.86, 0.58, 0.88, bd * 0.5 - 0.18, 0, mats, true, 6);
+
+  // Deep eave shelter
+  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.42, 0.09, 0.84), mats.kawara);
+  eave.position.set(0, 1.62, bd * 0.5 + 0.16);
+  eave.rotation.x = 0.25;
+  eave.castShadow = true;
+  root.add(eave);
+
+  // Iconic outdoor Japanese tea bench draped in red cloth (緋毛氈 縁台) + tiny tea cup
+  addBox(root, 1.08, 0.26, 0.46, 0.56, 0.16, bd * 0.5 + 0.26, mats.cedarDark);
+  addBox(root, 1.12, 0.06, 0.5, 0.56, 0.31, bd * 0.5 + 0.26, mats.teaRedCloth);
+  // Matcha-green noren & signboard
+  addNoren(root, 0.94, 0.38, -0.58, 1.42, bd * 0.5 - 0.06, 0, mats.norenTea, 4);
+  addBox(root, 0.86, 0.4, 0.07, 0.58, 1.84, bd * 0.5 + 0.04, mats.signTea);
+
+  // Second floor tatami room + hipped kawara roof
+  const uW = bw - 0.14;
+  const uD = bd - 0.18;
+  const uH = 1.02;
+  const uY = 0.14 + gH;
+  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.24, mats.plaster);
+  addLatticeWindow(root, 1.38, 0.62, 0, uY + 0.52, uD * 0.5 - 0.22, 0, mats, false, 8);
+  addGableRoof(root, uW, uD, uY + uH, 0.84, mats, 0.28, 0.34);
+
+  // Pair of warm hanging paper lanterns
+  addEaveLantern(root, -1.16, 1.34, bd * 0.5 + 0.26, mats);
+  addEaveLantern(root, 1.16, 1.34, bd * 0.5 + 0.26, mats);
+  return root;
+}
+
+// 13. 古书店 (Cozy Japanese secondhand bookstore with outdoor bookstands, 2x2)
+export function buildBookstoreMesh(mats) {
+  const root = new THREE.Group();
+  const bw = 2.7;
+  const bd = 2.28;
+
+  addBox(root, bw + 0.16, 0.14, bd + 0.16, 0, 0.07, -0.14, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.56, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone, false, true);
+
+  const gH = 1.46;
+  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.14, mats.cedarMid);
+  addBox(root, bw + 0.04, 0.42, bd + 0.04, 0, 0.14 + 0.21, -0.14, mats.cedarDark);
+
+  addLatticeWindow(root, 0.84, 1.16, 0.66, 0.76, bd * 0.5 - 0.12, 0, mats, true, 2);
+  addLatticeWindow(root, 1.24, 0.9, -0.52, 0.92, bd * 0.5 - 0.12, 0, mats, true, 4);
+
+  // Outdoor stepped wooden bookstand filled with miniature colorful book spines!
+  addBox(root, 1.26, 0.42, 0.34, -0.52, 0.24, bd * 0.5 + 0.08, mats.cedarDark);
+  for (let i = 0; i < 8; i++) {
+    const bMat = mats.bookPalette[i % mats.bookPalette.length];
+    addBox(root, 0.11, 0.19 + (i % 3) * 0.03, 0.18, -1.0 + i * 0.135, 0.54, bd * 0.5 + 0.08, bMat, false, false);
+  }
+
+  // Deep eave + indigo noren + 古書 sign
+  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.42, 0.09, 0.82), mats.kawara);
+  eave.position.set(0, 1.64, bd * 0.5 + 0.22);
+  eave.rotation.x = 0.26;
+  eave.castShadow = true;
+  root.add(eave);
+  addNoren(root, 0.9, 0.36, 0.66, 1.44, bd * 0.5, 0, mats.norenBook, 3);
+  addBox(root, 0.92, 0.4, 0.07, -0.52, 1.86, bd * 0.5 + 0.1, mats.signBook);
+
+  // Second floor timber study + gable roof
+  const uW = bw - 0.1;
+  const uD = bd - 0.2;
+  const uH = 1.14;
+  const uY = 0.14 + gH;
+  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.18, mats.plaster);
+  addLatticeWindow(root, 1.56, 0.68, 0, uY + 0.56, uD * 0.5 - 0.16, 0, mats, false, 9);
+  addGableRoof(root, uW, uD, uY + uH, 0.86, mats, 0.24, 0.32);
+
+  addEaveLantern(root, 0.08, 1.36, bd * 0.5 + 0.24, mats);
+  return root;
+}
+
+// 14. 小邮局 (Retro Japanese neighborhood post office with vermilion postbox, 2x2)
+export function buildPostOfficeMesh(mats) {
+  const root = new THREE.Group();
+  const bw = 2.68;
+  const bd = 2.3;
+
+  addBox(root, bw + 0.16, 0.16, bd + 0.16, 0, 0.08, -0.12, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.5, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone, false, true);
+
+  const gH = 1.5;
+  addBox(root, bw, gH, bd, 0, 0.16 + gH * 0.5, -0.12, mats.plaster);
+  addBox(root, bw + 0.04, 0.48, bd + 0.04, 0, 0.16 + 0.24, -0.12, mats.cedarMid);
+
+  // Wide counter window + double timber entrance
+  addLatticeWindow(root, 1.18, 0.88, -0.52, 0.94, bd * 0.5 - 0.1, 0, mats, true, 4);
+  addLatticeWindow(root, 0.86, 1.18, 0.68, 0.78, bd * 0.5 - 0.1, 0, mats, true, 2);
+
+  // Overhanging eave with copper trim accent & 〒 signboard
+  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.38, 0.09, 0.76), mats.copperTrim);
+  eave.position.set(0, 1.7, bd * 0.5 + 0.2);
+  eave.rotation.x = 0.24;
+  eave.castShadow = true;
+  root.add(eave);
+  addBox(root, 0.96, 0.42, 0.08, 0, 1.96, bd * 0.5 + 0.08, mats.signPost);
+
+  // Iconic round Japanese red postbox right outside the entrance!
+  const postPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.36, 8), mats.stoneBase);
+  postPedestal.position.set(-1.14, 0.2, bd * 0.5 + 0.28);
+  root.add(postPedestal);
+  const postBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 10), mats.vermilionSoft);
+  postBody.position.set(-1.14, 0.58, bd * 0.5 + 0.28);
+  postBody.castShadow = true;
+  root.add(postBody);
+  const postCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.08, 10), mats.vermilionSoft);
+  postCap.position.set(-1.14, 0.83, bd * 0.5 + 0.28);
+  root.add(postCap);
+
+  // Second floor office + hipped/gable roof
+  const uW = bw - 0.12;
+  const uD = bd - 0.16;
+  const uH = 1.06;
+  const uY = 0.16 + gH;
+  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.16, mats.plasterWarm);
+  addLatticeWindow(root, 0.68, 0.64, -0.62, uY + 0.54, uD * 0.5 - 0.14, 0, mats, false, 3);
+  addLatticeWindow(root, 0.68, 0.64, 0.62, uY + 0.54, uD * 0.5 - 0.14, 0, mats, false, 3);
+  addGableRoof(root, uW, uD, uY + uH, 0.82, mats, 0.24, 0.32);
+
+  addEaveLantern(root, 0.14, 1.4, bd * 0.5 + 0.24, mats);
+  return root;
+}
+
+// 15. 红叶枫树 (Japanese autumn momiji maple tree, 1x1)
+export function buildMapleMesh(mats, variant = 0) {
+  const root = new THREE.Group();
+  addBox(root, 0.9, 0.09, 0.9, 0, 0.045, 0, mats.stoneCurb, false, true);
+  addBox(root, 0.72, 0.06, 0.72, 0, 0.055, 0, mats.gravelSand, false, true);
+
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.12, 1.28, 7), mats.bark);
+  trunk.position.set(0, 0.68, 0);
+  trunk.rotation.z = variant % 2 === 0 ? 0.12 : -0.12;
+  trunk.castShadow = true;
+  root.add(trunk);
+
+  const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.58, 6), mats.bark);
+  branch.position.set(-0.2, 1.12, 0.06);
+  branch.rotation.z = 0.68;
+  root.add(branch);
+
+  const puffs = [
+    [0.0, 1.62, 0.0, 0.54, mats.mapleRed],
+    [0.36, 1.44, 0.14, 0.4, mats.mapleAmber],
+    [-0.36, 1.4, -0.1, 0.42, mats.mapleRed],
+    [0.12, 1.46, -0.32, 0.36, mats.mapleAmber],
+    [-0.1, 1.84, 0.08, 0.34, mats.mapleAmber],
+  ];
+  for (const [x, y, z, r, m] of puffs) {
+    const p = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), m);
+    p.scale.set(1.18, 0.7, 1.1);
+    p.position.set(x, y, z);
+    p.castShadow = true;
+    p.receiveShadow = true;
+    root.add(p);
+  }
+  return root;
+}
+
+// 16. 翠竹丛 (Japanese bamboo grove cluster, 1x1)
+export function buildBambooMesh(mats) {
+  const root = new THREE.Group();
+  addBox(root, 0.96, 0.08, 0.96, 0, 0.04, 0, mats.stoneCurb, false, true);
+  addBox(root, 0.78, 0.06, 0.78, 0, 0.055, 0, mats.gravelSand, false, true);
+
+  const stalks = [
+    [-0.22, -0.18, 1.95, 0.05],
+    [0.18, -0.16, 2.25, -0.04],
+    [-0.04, 0.16, 2.05, 0.03],
+    [0.24, 0.18, 1.75, -0.06],
+    [-0.24, 0.12, 1.65, 0.07],
+  ];
+  for (const [sx, sz, h, lean] of stalks) {
+    const culm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.048, h, 6), mats.bambooStem);
+    culm.position.set(sx, h * 0.5 + 0.04, sz);
+    culm.rotation.z = lean;
+    culm.castShadow = true;
+    root.add(culm);
+
+    const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), mats.bambooLeaf);
+    tuft.scale.set(1.25, 0.55, 1.15);
+    tuft.position.set(sx - lean * 0.8, h + 0.02, sz);
+    tuft.castShadow = true;
+    root.add(tuft);
+  }
+  return root;
+}
+
+// 17. 石灯笼 (Traditional carved Japanese granite toro lantern glowing warmly at dusk, 1x1)
+export function buildLanternMesh(mats) {
+  const root = new THREE.Group();
+  // Base pedestal
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 6), mats.stoneBase);
+  base.position.y = 0.07;
+  base.receiveShadow = true;
+  root.add(base);
+
+  // Pillar
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.58, 6), mats.stoneCurb);
+  post.position.y = 0.42;
+  post.castShadow = true;
+  root.add(post);
+
+  // Middle platform
+  const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.1, 6), mats.stoneBase);
+  mid.position.y = 0.74;
+  root.add(mid);
+
+  // Glowing firebox (火袋)
+  const fire = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.24, 6), mats.lanternPaper);
+  fire.position.y = 0.91;
+  root.add(fire);
+
+  // Curved umbrella roof (笠) + jewel finial (宝珠)
+  const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.22, 6), mats.stoneBase);
+  cap.position.y = 1.12;
+  cap.castShadow = true;
+  root.add(cap);
+  const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), mats.stoneCurb);
+  jewel.position.y = 1.25;
+  root.add(jewel);
+  return root;
+}
+
+// 18. 小鸟居 (Walkable miniature neighborhood wooden torii gate over stone path, 1x1)
+export function buildShrineGateMesh(mats) {
+  const root = new THREE.Group();
+  const s = CELL_SIZE;
+
+  // Stone paving underneath so it integrates seamlessly with roads
+  addBox(root, s, 0.06, s, 0, 0.03, 0, mats.stoneRoad, false, true);
+
+  // Stone column bases (亀腹)
+  for (const px of [-0.52, 0.52]) {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 8), mats.ironDark);
+    base.position.set(px, 0.12, 0);
+    root.add(base);
+
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 1.56, 8), mats.vermilionSoft);
+    pillar.position.set(px, 0.94, 0);
+    pillar.castShadow = true;
+    root.add(pillar);
+  }
+
+  // Lower tie beam (貫)
+  addBox(root, 1.42, 0.09, 0.08, 0, 1.38, 0, mats.vermilionSoft);
+  // Center tablet (額束)
+  addBox(root, 0.18, 0.24, 0.09, 0, 1.54, 0, mats.ironDark);
+  // Upper lintel (笠木) with dark cap
+  addBox(root, 1.66, 0.11, 0.13, 0, 1.72, 0, mats.vermilionSoft);
+  addBox(root, 1.72, 0.055, 0.15, 0, 1.79, 0, mats.ironDark);
+
+  return root;
+}
+
+// 19. 复古邮筒 (Showa-era round red Japanese postbox + wooden neighborhood noticeboard, 1x1)
+export function buildPostboxMesh(mats) {
+  const root = new THREE.Group();
+  addBox(root, 1.06, 0.04, 0.72, 0, 0.02, 0, mats.plazaStone, false, true);
+
+  // Round red postbox on left
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.34, 8), mats.stoneBase);
+  ped.position.set(-0.28, 0.19, 0.04);
+  root.add(ped);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.52, 12), mats.vermilionSoft);
+  body.position.set(-0.28, 0.62, 0.04);
+  body.castShadow = true;
+  root.add(body);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.08, 12), mats.vermilionSoft);
+  cap.position.set(-0.28, 0.9, 0.04);
+  root.add(cap);
+
+  // Small covered wooden neighborhood noticeboard (町内掲示板) on right
+  addBox(root, 0.06, 0.96, 0.06, 0.12, 0.5, -0.06, mats.cedarDark);
+  addBox(root, 0.06, 0.96, 0.06, 0.48, 0.5, -0.06, mats.cedarDark);
+  addBox(root, 0.42, 0.38, 0.05, 0.3, 0.72, -0.06, mats.hinoki);
+  addBox(root, 0.32, 0.24, 0.06, 0.3, 0.72, -0.05, mats.paperStack, false, false);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.26), mats.kawara);
+  roof.position.set(0.3, 0.98, -0.04);
+  roof.rotation.x = 0.2;
+  roof.castShadow = true;
+  root.add(roof);
+
+  return root;
+}
+
+// 20. 庭院水井 (Traditional Japanese stone water basin / well with wooden roof & bamboo spout, 1x1)
+export function buildWellMesh(mats) {
+  const root = new THREE.Group();
+  addBox(root, 1.12, 0.05, 1.12, 0, 0.025, 0, mats.gravelSand, false, true);
+
+  // Circular stone well rim + cool water inside
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.46, 10), mats.stoneBase);
+  rim.position.y = 0.25;
+  rim.castShadow = true;
+  rim.receiveShadow = true;
+  root.add(rim);
+
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 10), mats.canalWater);
+  water.position.y = 0.47;
+  root.add(water);
+
+  // Bamboo spout / wooden ladle bar across rim
+  addBox(root, 0.84, 0.045, 0.05, 0, 0.51, 0, mats.bambooStem);
+
+  // Two cedar posts + miniature gable roof over well
+  addBox(root, 0.07, 1.08, 0.07, -0.4, 0.56, 0, mats.cedarDark);
+  addBox(root, 0.07, 1.08, 0.07, 0.4, 0.56, 0, mats.cedarDark);
+  for (const dir of [-1, 1]) {
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.06, 0.48), mats.kawara);
+    slope.position.set(0, 1.2, dir * 0.2);
+    slope.rotation.x = dir * 0.42;
+    slope.castShadow = true;
+    root.add(slope);
+  }
+  addBox(root, 1.04, 0.07, 0.09, 0, 1.32, 0, mats.kawaraRidge);
+  return root;
+}
+
 // Factory for any item ID
 export function createItemMesh(type, mats, options = {}) {
   const { mask = 0, variant = 0 } = options;
   switch (type) {
     case 'house': return buildHouseMesh(mats, variant);
     case 'corner_house': return buildCornerHouseMesh(mats);
+    case 'courtyard_house': return buildCourtyardHouseMesh(mats);
     case 'bakery': return buildBakeryMesh(mats);
     case 'stationery': return buildStationeryMesh(mats);
+    case 'teahouse': return buildTeahouseMesh(mats);
+    case 'bookstore': return buildBookstoreMesh(mats);
+    case 'post_office': return buildPostOfficeMesh(mats);
     case 'engawa': return buildEngawaMesh(mats);
     case 'road': return buildRoadMesh(mats, mask);
     case 'plaza': return buildPlazaMesh(mats);
+    case 'stepping_stone': return buildSteppingStoneMesh(mats, variant);
     case 'tree': return buildTreeMesh(mats, variant);
+    case 'maple': return buildMapleMesh(mats, variant);
+    case 'bamboo': return buildBambooMesh(mats);
     case 'bench': return buildBenchMesh(mats);
+    case 'lantern': return buildLanternMesh(mats);
+    case 'shrine_gate': return buildShrineGateMesh(mats);
+    case 'postbox': return buildPostboxMesh(mats);
+    case 'well': return buildWellMesh(mats);
     default: return buildHouseMesh(mats, 0);
   }
 }
 
-// Stylized miniature Japanese resident (human-scaled to 1.4m doorway => ~0.78m height)
+// Traditional Japanese Kimono / Yukata miniature resident (和服造型)
 export function createResidentMesh(mats, colorIdx = 0) {
   const root = new THREE.Group();
-  const coatMat = mats.clothes[colorIdx % mats.clothes.length];
+  const palette = mats.kimonoFabrics[colorIdx % mats.kimonoFabrics.length];
+  const isBunStyle = colorIdx % 2 === 0;
+  const hasParasol = colorIdx % 5 === 2;
 
   const bodyGroup = new THREE.Group();
   root.add(bodyGroup);
 
-  // Legs (pivoted at hip for synchronized stride animation)
-  const legGeo = new THREE.BoxGeometry(0.085, 0.26, 0.09);
-  legGeo.translate(0, -0.13, 0);
-  const leftLeg = new THREE.Mesh(legGeo, mats.trousers);
-  leftLeg.position.set(-0.065, 0.27, 0);
-  leftLeg.castShadow = true;
+  // Subtle wooden geta feet (下駄) peeking beneath the kimono hem
+  const footGeo = new THREE.BoxGeometry(0.075, 0.09, 0.11);
+  footGeo.translate(0, -0.045, 0);
+  const leftLeg = new THREE.Mesh(footGeo, mats.getaWood);
+  leftLeg.position.set(-0.06, 0.1, 0);
   bodyGroup.add(leftLeg);
 
-  const rightLeg = new THREE.Mesh(legGeo, mats.trousers);
-  rightLeg.position.set(0.065, 0.27, 0);
-  rightLeg.castShadow = true;
+  const rightLeg = new THREE.Mesh(footGeo, mats.getaWood);
+  rightLeg.position.set(0.06, 0.1, 0);
   bodyGroup.add(rightLeg);
 
-  // Coat / kimono-jacket torso
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.145, 0.32, 8), coatMat);
-  torso.position.set(0, 0.42, 0);
-  torso.castShadow = true;
-  bodyGroup.add(torso);
+  // Flared kimono skirt (裾)
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.155, 0.34, 10), palette.body);
+  skirt.position.set(0, 0.25, 0);
+  skirt.castShadow = true;
+  bodyGroup.add(skirt);
 
-  // Arms
-  const armGeo = new THREE.BoxGeometry(0.065, 0.22, 0.065);
-  armGeo.translate(0, -0.1, 0);
-  const leftArm = new THREE.Mesh(armGeo, coatMat);
-  leftArm.position.set(-0.14, 0.54, 0);
+  // Upper kimono bodice + white under-collar (半襟)
+  const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.22, 10), palette.body);
+  upper.position.set(0, 0.51, 0);
+  upper.castShadow = true;
+  bodyGroup.add(upper);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.088, 0.06, 8), mats.kimonoCollar);
+  collar.position.set(0, 0.615, 0.015);
+  bodyGroup.add(collar);
+
+  // Wide contrasting Obi sash (帯) + sculpted back Taiko-musubi bow (太鼓結)
+  const obi = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.132, 0.13, 10), palette.obi);
+  obi.position.set(0, 0.41, 0);
+  obi.castShadow = true;
+  bodyGroup.add(obi);
+
+  const obiBow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.08), palette.obi);
+  obiBow.position.set(0, 0.42, -0.145);
+  obiBow.castShadow = true;
+  bodyGroup.add(obiBow);
+
+  // Wide drooping Japanese kimono sleeves (振袖 / 和服袖)
+  const sleeveGeo = new THREE.BoxGeometry(0.085, 0.24, 0.13);
+  sleeveGeo.translate(0, -0.1, 0);
+  const leftArm = new THREE.Mesh(sleeveGeo, palette.body);
+  leftArm.position.set(-0.155, 0.56, 0);
+  leftArm.castShadow = true;
   bodyGroup.add(leftArm);
 
-  const rightArm = new THREE.Mesh(armGeo, coatMat);
-  rightArm.position.set(0.14, 0.54, 0);
+  const rightArm = new THREE.Mesh(sleeveGeo, palette.body);
+  rightArm.position.set(0.155, 0.56, 0);
+  rightArm.castShadow = true;
   bodyGroup.add(rightArm);
 
-  // Head + hair cap
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), mats.skin);
-  head.position.set(0, 0.69, 0);
+  // Head + traditional Japanese hairstyle (bun + kanzashi pin for female, neat dark hair for male)
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.118, 10, 8), mats.skin);
+  head.position.set(0, 0.73, 0);
   head.castShadow = true;
   bodyGroup.add(head);
 
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.122, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    new THREE.SphereGeometry(0.125, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65),
     mats.hairDark
   );
-  hair.position.set(0, 0.705, -0.01);
+  hair.position.set(0, 0.745, -0.012);
   bodyGroup.add(hair);
 
-  // Optional tiny bakery/stationery paper bag (toggled when returning from shop)
-  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.06), mats.paperBag);
-  bag.position.set(0.17, 0.34, 0.04);
+  if (isBunStyle) {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 6), mats.hairDark);
+    bun.position.set(0, 0.79, -0.11);
+    bodyGroup.add(bun);
+
+    // Tiny crimson kanzashi hairpin accent (簪)
+    const kanzashi = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), mats.kanzashiRed);
+    kanzashi.position.set(0.052, 0.81, -0.09);
+    bodyGroup.add(kanzashi);
+  }
+
+  // Occasional miniature traditional Japanese oil-paper parasol (和傘)
+  if (hasParasol) {
+    const parasol = new THREE.Group();
+    parasol.position.set(0.16, 0.56, 0.04);
+    parasol.rotation.z = -0.18;
+    parasol.rotation.x = -0.12;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 6), mats.bambooStem);
+    handle.position.y = 0.24;
+    parasol.add(handle);
+    const canopy = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 0.11, 10),
+      colorIdx % 2 === 0 ? mats.wagasaRed : mats.wagasaIndigo
+    );
+    canopy.position.y = 0.52;
+    canopy.castShadow = true;
+    parasol.add(canopy);
+    bodyGroup.add(parasol);
+  }
+
+  // Optional tiny bakery / bookstore paper parcel (shown when returning from a shop)
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.11, 0.06), mats.paperBag);
+  bag.position.set(0.19, 0.34, 0.05);
   bag.visible = false;
   bodyGroup.add(bag);
 

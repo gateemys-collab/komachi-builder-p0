@@ -458,19 +458,91 @@ export function createMaterialLibrary() {
       roughness: 0.88,
       metalness: 0.02,
     }),
-    // Resident palette (shared scale & tone)
-    skin: new THREE.MeshStandardMaterial({ color: 0xebd1ba, roughness: 0.8 }),
-    hairDark: new THREE.MeshStandardMaterial({ color: 0x2d2926, roughness: 0.85 }),
-    clothes: [
-      new THREE.MeshStandardMaterial({ color: 0x4c6173, roughness: 0.86 }), // muted indigo
-      new THREE.MeshStandardMaterial({ color: 0x8d6e58, roughness: 0.86 }), // warm cedar
-      new THREE.MeshStandardMaterial({ color: 0x6a7a63, roughness: 0.86 }), // moss sage
-      new THREE.MeshStandardMaterial({ color: 0x9e6a5c, roughness: 0.86 }), // muted persimmon
-      new THREE.MeshStandardMaterial({ color: 0x736d65, roughness: 0.86 }), // warm slate
-      new THREE.MeshStandardMaterial({ color: 0xc9beab, roughness: 0.86 }), // natural linen
+    // New P1 architectural & courtyard prop materials
+    vermilionSoft: new THREE.MeshStandardMaterial({
+      color: 0xb04638, // muted Japanese vermilion (朱色) for torii & Showa postbox
+      roughness: 0.68,
+      metalness: 0.06,
+    }),
+    teaRedCloth: new THREE.MeshStandardMaterial({
+      color: 0x9c3d38, // traditional red tea-bench cloth (緋毛氈)
+      roughness: 0.92,
+      metalness: 0.0,
+    }),
+    norenTea: new THREE.MeshStandardMaterial({
+      color: 0x5d7856, // matcha green noren
+      roughness: 0.92,
+      metalness: 0.0,
+    }),
+    norenBook: new THREE.MeshStandardMaterial({
+      color: 0x3b495c, // deep kon-iro indigo noren
+      roughness: 0.92,
+      metalness: 0.0,
+    }),
+    signTea: new THREE.MeshStandardMaterial({
+      map: createSignTexture('#eef0e4', '#3d5438', ['甘味', '茶屋'], '#6b8262'),
+      roughness: 0.72,
+      metalness: 0.02,
+    }),
+    signBook: new THREE.MeshStandardMaterial({
+      map: createSignTexture('#ebe5d8', '#333b47', ['古書', '文林堂'], '#526173'),
+      roughness: 0.72,
+      metalness: 0.02,
+    }),
+    signPost: new THREE.MeshStandardMaterial({
+      map: createSignTexture('#f3ece0', '#a83c30', ['〒', '小町郵便'], '#b04638'),
+      roughness: 0.72,
+      metalness: 0.02,
+    }),
+    gravelSand: new THREE.MeshStandardMaterial({
+      color: 0xd8d2c5, // karesansui pale raked gravel
+      roughness: 0.95,
+      metalness: 0.0,
+    }),
+    mapleRed: new THREE.MeshStandardMaterial({
+      color: 0xb8523b,
+      roughness: 0.86,
+      metalness: 0.0,
+    }),
+    mapleAmber: new THREE.MeshStandardMaterial({
+      color: 0xcf7844,
+      roughness: 0.86,
+      metalness: 0.0,
+    }),
+    bambooStem: new THREE.MeshStandardMaterial({
+      color: 0x6f8c54,
+      roughness: 0.65,
+      metalness: 0.02,
+    }),
+    bambooLeaf: new THREE.MeshStandardMaterial({
+      color: 0x5c7c49,
+      roughness: 0.85,
+      metalness: 0.0,
+    }),
+    bookPalette: [
+      new THREE.MeshStandardMaterial({ color: 0x4c6278, roughness: 0.85 }),
+      new THREE.MeshStandardMaterial({ color: 0xa6634b, roughness: 0.85 }),
+      new THREE.MeshStandardMaterial({ color: 0x6c7c5a, roughness: 0.85 }),
+      new THREE.MeshStandardMaterial({ color: 0xc29e63, roughness: 0.85 }),
     ],
-    trousers: new THREE.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.88 }),
-    paperBag: new THREE.MeshStandardMaterial({ color: 0xcfb28a, roughness: 0.85 }),
+    // Traditional Japanese Kimono / Yukata resident palette (和色)
+    skin: new THREE.MeshStandardMaterial({ color: 0xf0d6be, roughness: 0.78 }),
+    hairDark: new THREE.MeshStandardMaterial({ color: 0x24201e, roughness: 0.84 }),
+    kimonoCollar: new THREE.MeshStandardMaterial({ color: 0xf5f0e6, roughness: 0.85 }),
+    kanzashiRed: new THREE.MeshStandardMaterial({ color: 0xc45349, roughness: 0.55 }),
+    getaWood: new THREE.MeshStandardMaterial({ color: 0xb89266, roughness: 0.78 }),
+    kimonoFabrics: [
+      { body: new THREE.MeshStandardMaterial({ color: 0x4c748a, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0xc8934b, roughness: 0.82 }) }, // 浅葱 + 金茶
+      { body: new THREE.MeshStandardMaterial({ color: 0xbd7378, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.82 }) }, // 樱茜 + 绀青
+      { body: new THREE.MeshStandardMaterial({ color: 0x5f7d64, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0xc2654c, roughness: 0.82 }) }, // 若竹 + 柿红
+      { body: new THREE.MeshStandardMaterial({ color: 0x35465e, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0xd4be94, roughness: 0.82 }) }, // 绀青 + 生成白
+      { body: new THREE.MeshStandardMaterial({ color: 0x806c91, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0xc99c58, roughness: 0.82 }) }, // 藤紫 + 山吹
+      { body: new THREE.MeshStandardMaterial({ color: 0xc98a5b, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0x475c4e, roughness: 0.82 }) }, // 朽叶 + 苔绿
+      { body: new THREE.MeshStandardMaterial({ color: 0xe2dac8, roughness: 0.86 }), obi: new THREE.MeshStandardMaterial({ color: 0xa6463d, roughness: 0.82 }) }, // 象牙白 + 茜红
+    ],
+    wagasaRed: new THREE.MeshStandardMaterial({ color: 0xb54b42, roughness: 0.72 }),
+    wagasaIndigo: new THREE.MeshStandardMaterial({ color: 0x3f5870, roughness: 0.72 }),
+    paperBag: new THREE.MeshStandardMaterial({ color: 0xd4b589, roughness: 0.85 }),
   };
 
   return mats;

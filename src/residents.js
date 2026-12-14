@@ -133,13 +133,13 @@ export class ResidentSystem {
 
     const candidates = [];
 
-    // High affinity for visiting connected shops (bakery / stationery)
+    // High affinity for visiting connected shops (bakery / stationery / teahouse / bookstore / post_office)
     for (const shop of shops) {
       const entries = this.grid.getAdjacentWalkableCells(shop);
       if (!entries.length) continue;
       const p = this.grid.findPath(currentCell, entries[0]);
       if (p && p.length > 1) {
-        candidates.push({ weight: 5.0, path: p, role: 'shop' });
+        candidates.push({ weight: 5.0, path: p, role: 'shop', targetType: shop.type });
       }
     }
 
@@ -147,7 +147,7 @@ export class ResidentSystem {
     for (const bench of benches) {
       const p = this.grid.findPath(currentCell, { gx: bench.gx, gz: bench.gz });
       if (p && p.length > 1) {
-        candidates.push({ weight: 3.0, path: p, role: 'rest' });
+        candidates.push({ weight: 3.0, path: p, role: 'rest', targetType: 'bench' });
       }
     }
 
@@ -156,7 +156,7 @@ export class ResidentSystem {
       const samplePlaza = plazas[Math.floor(Math.random() * plazas.length)];
       const p = this.grid.findPath(currentCell, { gx: samplePlaza.gx, gz: samplePlaza.gz });
       if (p && p.length > 1) {
-        candidates.push({ weight: 2.2, path: p, role: 'plaza' });
+        candidates.push({ weight: 2.2, path: p, role: 'plaza', targetType: 'plaza' });
       }
     }
 
@@ -167,7 +167,7 @@ export class ResidentSystem {
         const dest = reachable[Math.floor(Math.random() * reachable.length)];
         const p = this.grid.findPath(currentCell, dest);
         if (p && p.length > 1) {
-          candidates.push({ weight: 1.5, path: p, role: 'stroll' });
+          candidates.push({ weight: 1.5, path: p, role: 'stroll', targetType: null });
         }
       }
     }
@@ -193,6 +193,7 @@ export class ResidentSystem {
     r.pathIndex = 1;
     r.state = 'walking';
     r.targetRole = chosen.role;
+    r.targetType = chosen.targetType || null;
     r.needsReplan = false;
   }
 
@@ -201,10 +202,15 @@ export class ResidentSystem {
       this.syncWithGrid();
     }
 
-    const stepDt = Math.min(dt, 0.05);
+    const stepDt = Math.min(dt, 0.08);
 
     for (const r of this.residents) {
       const { bodyGroup, leftLeg, rightLeg, leftArm, rightArm, bag } = r.mesh.userData;
+
+      if (r.bubbleTimer > 0) {
+        r.bubbleTimer -= stepDt;
+        if (r.bubbleTimer <= 0) r.bubbleText = null;
+      }
 
       if (r.state === 'walking') {
         const targetCell = r.path[r.pathIndex];
@@ -245,17 +251,16 @@ export class ResidentSystem {
           while (diff < -Math.PI) diff += Math.PI * 2;
           r.mesh.rotation.y += diff * Math.min(1, stepDt * 12);
 
-          // Stride frequency physically matched to actual world distance traveled (stride ~0.36m)
-          r.walkPhase += (moveDist / 0.36) * Math.PI;
-          const swing = Math.sin(r.walkPhase) * 0.58;
+          // Graceful kimono step stride physically matched to distance traveled
+          r.walkPhase += (moveDist / 0.34) * Math.PI;
+          const swing = Math.sin(r.walkPhase) * 0.42;
           leftLeg.rotation.x = swing;
           rightLeg.rotation.x = -swing;
-          leftArm.rotation.x = -swing * 0.65;
-          rightArm.rotation.x = r.carryingBag ? -0.15 : swing * 0.65;
-          bodyGroup.position.y = Math.abs(Math.cos(r.walkPhase)) * 0.032;
+          leftArm.rotation.x = -swing * 0.45;
+          rightArm.rotation.x = r.carryingBag ? -0.15 : swing * 0.45;
+          bodyGroup.position.y = Math.abs(Math.cos(r.walkPhase)) * 0.026;
         }
       } else {
-        // Relax limbs smoothly when idle / resting / browsing shop
         leftLeg.rotation.x *= 0.82;
         rightLeg.rotation.x *= 0.82;
         leftArm.rotation.x *= 0.82;
@@ -271,6 +276,15 @@ export class ResidentSystem {
     }
   }
 
+  maybeTriggerBubble(r, text) {
+    if (!text) return;
+    // Keep at most 2 quiet bubbles visible at once so the scene never gets noisy
+    const activeCount = this.residents.filter((x) => x.bubbleTimer > 0).length;
+    if (activeCount >= 2 || Math.random() > 0.55) return;
+    r.bubbleText = text;
+    r.bubbleTimer = 2.8;
+  }
+
   arriveAtDestination(r) {
     const { bag } = r.mesh.userData;
     if (r.targetRole === 'shop') {
@@ -278,9 +292,12 @@ export class ResidentSystem {
       r.carryingBag = true;
       bag.visible = true;
       r.timer = 2.0 + Math.random() * 2.0;
+      const def = r.targetType ? ITEM_DEFS[r.targetType] : null;
+      this.maybeTriggerBubble(r, def?.bubbleText || '逛逛街坊小店');
     } else if (r.targetRole === 'rest' || r.targetRole === 'plaza') {
       r.state = 'resting';
       r.timer = 2.5 + Math.random() * 3.0;
+      this.maybeTriggerBubble(r, r.targetRole === 'rest' ? '坐下吹会儿风' : '小广场真清净');
     } else if (r.targetRole === 'home') {
       r.state = 'idle';
       r.carryingBag = false;
@@ -290,6 +307,10 @@ export class ResidentSystem {
       r.state = 'idle';
       r.timer = 1.0 + Math.random() * 1.6;
     }
+  }
+
+  getActiveBubbles() {
+    return this.residents.filter((r) => r.bubbleTimer > 0 && r.bubbleText);
   }
 
   getCount() {

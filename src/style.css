@@ -154,6 +154,195 @@ html, body {
 }
 .dot-res { background: #5c7d66; }
 .dot-shop { background: #c4844b; }
+.dot-combo { background: #b5685d; }
+
+/* Resident gentle Japanese life bubbles */
+#worldBubbles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 6;
+}
+
+.life-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--washi-strong);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(24, 18, 12, 0.14);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Bottom dock category pills */
+#buildDock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dock-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 0 2px;
+}
+
+.dock-cat {
+  height: 17px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.dock-cat:hover {
+  background: rgba(120, 110, 96, 0.1);
+}
+
+.dock-cat.active {
+  background: var(--accent);
+  color: #f8f5ef;
+}
+
+/* Town Journal Popover (居民心愿 & 街景图鉴) */
+#journalPopover {
+  position: fixed;
+  top: max(50px, calc(env(safe-area-inset-top) + 42px));
+  right: max(12px, env(safe-area-inset-right));
+  width: min(310px, calc(100vw - 24px));
+  max-height: min(380px, calc(100vh - 150px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--washi-strong);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 32;
+  overflow: hidden;
+}
+
+#journalPopover[hidden] {
+  display: none;
+}
+
+.journal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.journal-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.j-tab {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.j-tab.active {
+  background: var(--accent-bg);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.j-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.j-close:hover {
+  background: var(--accent-bg);
+  color: var(--ink);
+}
+
+.journal-body {
+  padding: 8px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.j-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(128, 118, 102, 0.06);
+}
+
+.j-card.done {
+  border-color: rgba(74, 107, 82, 0.35);
+  background: rgba(74, 107, 82, 0.1);
+}
+
+.j-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.j-card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.j-badge {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--ink-soft);
+  border: 1px solid var(--border);
+}
+
+.j-card.done .j-badge {
+  background: var(--confirm);
+  color: #f9f7f2;
+  border-color: transparent;
+}
+
+.j-card-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
 
 .sep {
   width: 1px;

@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import {
   BOARD_EXTENT,
   CELL_SIZE,
-  DOCK_ORDER,
+  DOCK_CATEGORIES,
   GRID_SIZE,
   HALF_BOARD,
   ITEM_DEFS,
   TIME_PRESETS,
+  getItemsByCategory,
   gridToWorld,
   inBounds,
   worldToGrid,
@@ -17,26 +18,46 @@ import { TownGrid } from './grid.js';
 import { ResidentSystem } from './residents.js';
 import { IsometricCameraController } from './camera.js';
 import { TactileAudio } from './audio.js';
+import { RESIDENT_WISHES, STREET_COMBOS, TownJournal } from './combos.js';
 
-// Crisp minimal architectural SVG emblems for the 9 P0 items
+// Crisp minimal architectural SVG emblems for all 20 Japanese items
 const DOCK_ICONS = {
   road: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 21l11-7 11 7-11 7-11-7z" fill="currentColor" fill-opacity=".14"/><path d="M11 17.5l5 3 5-3M16 14v14"/></svg>`,
-  house: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 15l12-8 12 8"/><path d="M7 14v12h18V14"/><path d="M12 26v-6h4v6M19 17h3v3h-3z"/></svg>`,
-  bakery: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 13l12-7 12 7"/><path d="M6 13v13h20V13"/><path d="M6 17h20"/><path d="M10 17v3M14 17v3M18 17v3M22 17v3"/><path d="M11 23c1-2 4-2 5 0"/></svg>`,
-  corner_house: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 13l11-6 11 6-11 5-11-5z"/><path d="M7 14v11l9 4 9-4V14"/><path d="M16 18v11"/></svg>`,
-  stationery: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 13l11-7 11 7"/><path d="M7 13v13h18V13"/><path d="M11 18h10M11 22h6"/><path d="M20 7v4"/></svg>`,
-  engawa: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13l13-5 13 5"/><path d="M6 13v12M16 10v15M26 13v12"/><path d="M4 25h24"/></svg>`,
   plaza: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="6" y="8" width="20" height="16" rx="1.5" fill="currentColor" fill-opacity=".1"/><path d="M16 8v16M6 16h20"/></svg>`,
-  bench: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 14h20M6 19h20M9 14v10M23 14v10"/></svg>`,
+  engawa: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 13l13-5 13 5"/><path d="M6 13v12M16 10v15M26 13v12"/><path d="M4 25h24"/></svg>`,
+  stepping_stone: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="10" cy="21" rx="3.5" ry="2.2" fill="currentColor" fill-opacity=".16"/><ellipse cx="16" cy="15.5" rx="4" ry="2.5" fill="currentColor" fill-opacity=".16"/><ellipse cx="22" cy="10" rx="3.5" ry="2.2" fill="currentColor" fill-opacity=".16"/></svg>`,
+  house: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 15l12-8 12 8"/><path d="M7 14v12h18V14"/><path d="M12 26v-6h4v6M19 17h3v3h-3z"/></svg>`,
+  corner_house: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 13l11-6 11 6-11 5-11-5z"/><path d="M7 14v11l9 4 9-4V14"/><path d="M16 18v11"/></svg>`,
+  courtyard_house: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 12l10-5 10 5"/><path d="M6 12v13h7v-6h11v6h2V12"/><circle cx="20" cy="22" r="2.2" fill="currentColor" fill-opacity=".2"/></svg>`,
+  bakery: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 13l12-7 12 7"/><path d="M6 13v13h20V13"/><path d="M6 17h20"/><path d="M10 17v3M14 17v3M18 17v3M22 17v3"/><path d="M11 23c1-2 4-2 5 0"/></svg>`,
+  stationery: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 13l11-7 11 7"/><path d="M7 13v13h18V13"/><path d="M11 18h10M11 22h6"/><path d="M20 7v4"/></svg>`,
+  teahouse: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 13l12-6 12 6"/><path d="M7 13v12h18V13"/><path d="M12 20h8a3 3 0 01-8 0z" fill="currentColor" fill-opacity=".14"/><path d="M14 16v1.5M18 16v1.5"/></svg>`,
+  bookstore: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 12l11-6 11 6"/><path d="M7 12v14h18V12"/><path d="M11 17v6M14.5 17v6M18 17v6M21.5 17v6"/></svg>`,
+  post_office: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l11-6 11 6"/><path d="M7 13v13h18V13"/><path d="M12 17h8M12 20h8M16 20v4"/></svg>`,
   tree: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="16" cy="13" r="6.5" fill="currentColor" fill-opacity=".14"/><path d="M16 17v9M16 20l-3-2M12 26h8"/></svg>`,
+  maple: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6l2.5 5 5-1-3 4.5 3.5 3.5-5.5-.5-2.5 3-2.5-3-5.5.5 3.5-3.5-3-4.5 5 1L16 6z" fill="currentColor" fill-opacity=".18"/><path d="M16 20v7"/></svg>`,
+  bamboo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 26V8M18 26V6M23 26V11"/><path d="M12 13l-4-2M18 11l4-2M18 17l-3-1.5"/></svg>`,
+  bench: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 14h20M6 19h20M9 14v10M23 14v10"/></svg>`,
+  lantern: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 12l6-4 6 4H10z"/><rect x="12.5" y="12" width="7" height="5" fill="currentColor" fill-opacity=".16"/><path d="M16 17v8M11 25h10"/></svg>`,
+  shrine_gate: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 10h22M7 14h18M11 10v16M21 10v16M16 10v4"/></svg>`,
+  postbox: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="11" y="9" width="10" height="11" rx="3" fill="currentColor" fill-opacity=".15"/><path d="M13 13h6M16 20v6M12 26h8"/></svg>`,
+  well: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 12l9-5 9 5"/><path d="M10 11v7M22 11v7"/><ellipse cx="16" cy="20" rx="6" ry="2.5" fill="currentColor" fill-opacity=".14"/><path d="M10 20v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4"/></svg>`,
 };
 
 class KomachiApp {
   constructor() {
     this.canvas = document.getElementById('game');
     this.worldBadgesEl = document.getElementById('worldBadges');
+    this.worldBubblesEl = document.getElementById('worldBubbles');
     this.statResidentsEl = document.getElementById('statResidents');
     this.statShopsEl = document.getElementById('statShops');
+    this.statCombosEl = document.getElementById('statCombos');
+    this.journalBtn = document.getElementById('journalBtn');
+    this.journalPopover = document.getElementById('journalPopover');
+    this.journalCloseBtn = document.getElementById('journalCloseBtn');
+    this.journalBody = document.getElementById('journalBody');
+    this.speedBtn = document.getElementById('speedBtn');
+    this.speedLabel = document.getElementById('speedLabel');
     this.timeBtn = document.getElementById('timeBtn');
     this.timeIcon = document.getElementById('timeIcon');
     this.timeLabel = document.getElementById('timeLabel');
@@ -53,10 +74,15 @@ class KomachiApp {
     this.contextBar = document.getElementById('contextBar');
     this.contextTitle = document.getElementById('contextTitle');
     this.contextActions = document.getElementById('contextActions');
+    this.dockCatsEl = document.getElementById('dockCats');
     this.dockItemsEl = document.getElementById('dockItems');
 
     this.audio = new TactileAudio();
     this.grid = new TownGrid();
+    this.journal = new TownJournal();
+    this.activeCategory = 'building';
+    this.journalTab = 'wishes';
+    this.simSpeed = 1;
 
     // Renderer setup (PBR ACESFilmic + soft shadows + DPR cap)
     this.renderer = new THREE.WebGLRenderer({
@@ -306,27 +332,46 @@ class KomachiApp {
   }
 
   buildDockUI() {
-    this.dockItemsEl.innerHTML = '';
-    DOCK_ORDER.forEach((id, idx) => {
-      const def = ITEM_DEFS[id];
-      if (idx === 1 || idx === 5 || idx === 7) {
-        const sep = document.createElement('div');
-        sep.className = 'dock-sep';
-        this.dockItemsEl.appendChild(sep);
-      }
+    this.dockCatsEl.innerHTML = '';
+    for (const cat of DOCK_CATEGORIES) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'dock-item';
-      btn.dataset.tool = id;
-      btn.setAttribute('aria-label', def.name);
-      btn.innerHTML = `${DOCK_ICONS[id]}<span>${def.shortName}</span>`;
+      btn.className = `dock-cat ${cat.id === this.activeCategory ? 'active' : ''}`;
+      btn.dataset.cat = cat.id;
+      btn.textContent = cat.label;
       btn.addEventListener('click', () => {
         this.audio.unlock();
         this.audio.playClick();
-        this.selectTool(id);
+        this.activeCategory = cat.id;
+        this.renderDockItems();
+      });
+      this.dockCatsEl.appendChild(btn);
+    }
+    this.renderDockItems();
+  }
+
+  renderDockItems() {
+    this.dockCatsEl.querySelectorAll('.dock-cat').forEach((b) => {
+      b.classList.toggle('active', b.dataset.cat === this.activeCategory);
+    });
+
+    this.dockItemsEl.innerHTML = '';
+    const items = getItemsByCategory(this.activeCategory);
+    for (const def of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dock-item';
+      btn.dataset.tool = def.id;
+      btn.setAttribute('aria-label', def.name);
+      btn.innerHTML = `${DOCK_ICONS[def.id] || ''}<span>${def.shortName}</span>`;
+      btn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.playClick();
+        this.selectTool(def.id);
       });
       this.dockItemsEl.appendChild(btn);
-    });
+    }
+    this.syncDockActiveUI();
   }
 
   syncDockActiveUI() {
@@ -667,6 +712,44 @@ class KomachiApp {
 
   closeMenu() {
     this.menuPopover.hidden = true;
+    this.journalPopover.hidden = true;
+  }
+
+  renderJournal() {
+    this.journalPopover.querySelectorAll('.j-tab').forEach((t) => {
+      t.classList.toggle('active', t.dataset.jtab === this.journalTab);
+    });
+    this.journalBody.innerHTML = '';
+
+    if (this.journalTab === 'wishes') {
+      for (const w of RESIDENT_WISHES) {
+        const done = this.journal.completedWishes.has(w.id);
+        const card = document.createElement('div');
+        card.className = `j-card ${done ? 'done' : ''}`;
+        card.innerHTML = `
+          <div class="j-card-top">
+            <span class="j-card-title">${w.author}</span>
+            <span class="j-badge">${done ? '已达成' : '心愿中'}</span>
+          </div>
+          <div class="j-card-desc">${w.text}</div>
+        `;
+        this.journalBody.appendChild(card);
+      }
+    } else {
+      for (const c of STREET_COMBOS) {
+        const found = this.journal.discoveredCombos.has(c.id);
+        const card = document.createElement('div');
+        card.className = `j-card ${found ? 'done' : ''}`;
+        card.innerHTML = `
+          <div class="j-card-top">
+            <span class="j-card-title">${found ? c.name : '未发现街景'}</span>
+            <span class="j-badge">${found ? '已收录' : '探索中'}</span>
+          </div>
+          <div class="j-card-desc">${c.hint}</div>
+        `;
+        this.journalBody.appendChild(card);
+      }
+    }
   }
 
   // Raycast pointer client coords onto y=0 ground plane
@@ -713,6 +796,38 @@ class KomachiApp {
 
   bindEvents() {
     // Top bar controls
+    this.journalBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      this.audio.playClick();
+      const willOpen = this.journalPopover.hidden;
+      this.closeMenu();
+      if (willOpen) {
+        this.renderJournal();
+        this.journalPopover.hidden = false;
+      }
+    });
+
+    this.journalCloseBtn.addEventListener('click', () => {
+      this.audio.playClick();
+      this.journalPopover.hidden = true;
+    });
+
+    this.journalPopover.querySelectorAll('.j-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        this.audio.playClick();
+        this.journalTab = tab.dataset.jtab;
+        this.renderJournal();
+      });
+    });
+
+    this.speedBtn.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playClick();
+      this.simSpeed = this.simSpeed === 1 ? 2 : 1;
+      this.speedLabel.textContent = `${this.simSpeed}×`;
+    });
+
     this.timeBtn.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playClick();
@@ -744,7 +859,9 @@ class KomachiApp {
       e.stopPropagation();
       this.audio.unlock();
       this.audio.playClick();
-      this.menuPopover.hidden = !this.menuPopover.hidden;
+      const willOpen = this.menuPopover.hidden;
+      this.closeMenu();
+      this.menuPopover.hidden = !willOpen;
     });
 
     this.soundToggleBtn.addEventListener('click', () => {
@@ -761,6 +878,7 @@ class KomachiApp {
       this.cancelActiveMode();
       this.grid.loadStarterLayout();
       this.grid.saveToStorage();
+      this.journal.reset();
       this.rebuildAllMeshes();
       this.residents.syncWithGrid();
       this.camCtrl.focusOn(-1.2, -0.4);
@@ -1070,11 +1188,24 @@ class KomachiApp {
     this.mats.lanternPaper.emissiveIntensity = THREE.MathUtils.lerp(0.08, k.lanternIntensity, t);
   }
 
-  // Project non-blocking floating "未接通道路" badges over disconnected buildings
+  // Project non-blocking floating "未接通道路" badges & evaluate street combos / wishes
   updateStatsAndBadges() {
     const shops = this.grid.getAllByRole('shop').filter((s) => this.grid.isConnectedToRoad(s));
     this.statResidentsEl.textContent = String(this.residents.getCount());
     this.statShopsEl.textContent = String(shops.length);
+
+    const { newCombos, newWishes } = this.journal.evaluate(this.grid);
+    this.statCombosEl.textContent = `${this.journal.discoveredCombos.size}/${STREET_COMBOS.length}`;
+    if (newCombos.length > 0) {
+      this.audio.playChime();
+      this.showToast(`✦ 发现街景「${newCombos[0].name}」`);
+    } else if (newWishes.length > 0) {
+      this.audio.playChime();
+      this.showToast(`✦ 达成居民心愿 · ${newWishes[0].author.split('（')[0]}`);
+    }
+    if (!this.journalPopover.hidden) {
+      this.renderJournal();
+    }
 
     this.disconnectedItems = [];
     for (const item of this.grid.items.values()) {
@@ -1095,23 +1226,42 @@ class KomachiApp {
   }
 
   projectBadges() {
-    if (!this.badgeEls || !this.badgeEls.length) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
     const v = new THREE.Vector3();
-    for (const { item, el } of this.badgeEls) {
-      const def = ITEM_DEFS[item.type];
-      const wp = gridToWorld(item.gx, item.gz, def.w, def.d);
-      v.set(wp.x, 3.6, wp.z).project(this.camera);
-      if (v.z > 1) {
-        el.style.opacity = '0';
-      } else {
-        const sx = (v.x * 0.5 + 0.5) * w;
-        const sy = (-v.y * 0.5 + 0.5) * h;
-        el.style.left = `${sx}px`;
-        el.style.top = `${sy}px`;
-        el.style.opacity = '1';
+
+    if (this.badgeEls && this.badgeEls.length) {
+      for (const { item, el } of this.badgeEls) {
+        const def = ITEM_DEFS[item.type];
+        const wp = gridToWorld(item.gx, item.gz, def.w, def.d);
+        v.set(wp.x, 3.6, wp.z).project(this.camera);
+        if (v.z > 1) {
+          el.style.opacity = '0';
+        } else {
+          el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+          el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+          el.style.opacity = '1';
+        }
       }
+    }
+
+    // Project gentle Japanese life bubbles above kimono residents
+    const activeBubbles = this.residents.getActiveBubbles();
+    if (activeBubbles.length === 0) {
+      if (this.worldBubblesEl.childElementCount > 0) this.worldBubblesEl.innerHTML = '';
+      return;
+    }
+    this.worldBubblesEl.innerHTML = '';
+    for (const r of activeBubbles) {
+      v.set(r.mesh.position.x, 1.35, r.mesh.position.z).project(this.camera);
+      if (v.z > 1) continue;
+      const el = document.createElement('div');
+      el.className = 'life-bubble';
+      el.textContent = r.bubbleText;
+      el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+      el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+      el.style.opacity = String(Math.min(1, r.bubbleTimer));
+      this.worldBubblesEl.appendChild(el);
     }
   }
 
@@ -1121,7 +1271,7 @@ class KomachiApp {
 
     this.camCtrl.update(dt);
     this.updateLighting(dt);
-    this.residents.update(dt);
+    this.residents.update(dt * this.simSpeed);
     this.statResidentsEl.textContent = String(this.residents.getCount());
     this.projectBadges();
 

@@ -83,4 +83,24 @@ export class TactileAudio {
     osc.start(now);
     osc.stop(now + 0.12);
   }
+
+  // Gentle Japanese pentatonic wind-chime when discovering a street combo or fulfilling a wish
+  playChime() {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99]; // C5 - E5 - G5 soft warm chime
+    notes.forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const t0 = now + idx * 0.085;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.075, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.45);
+    });
+  }
 }
