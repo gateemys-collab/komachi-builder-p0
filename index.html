@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#e6e1d6">
+  <title>小町营造所 · P0</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16l12-9 12 9' fill='none' stroke='%233d5a6c' stroke-width='3'/%3E%3Crect x='8' y='15' width='16' height='12' fill='%23ebe4d6' stroke='%233d5a6c' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./src/vendor/three.module.min.js",
+        "three/addons/": "./src/vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body data-time="day">
+  <canvas id="game"></canvas>
+
+  <!-- World-space floating badges (unconnected road warnings, etc.) -->
+  <div id="worldBadges" aria-live="polite"></div>
+
+  <!-- Quiet top-right status & view controls (no large top-left title banner) -->
+  <header id="topBar">
+    <div class="pill stats-pill" id="statsPill" title="街坊概况">
+      <span class="stat-item"><i class="dot dot-res"></i>住民 <b id="statResidents">0</b></span>
+      <span class="sep"></span>
+      <span class="stat-item"><i class="dot dot-shop"></i>店铺 <b id="statShops">0</b></span>
+    </div>
+    <div class="pill-group">
+      <button class="pill icon-btn" id="timeBtn" type="button" aria-label="切换晴天与黄昏" title="切换晴天 / 黄昏">
+        <span id="timeIcon">☀</span><span class="btn-label" id="timeLabel">晴昼</span>
+      </button>
+      <button class="pill icon-btn" id="zoomBtn" type="button" aria-label="切换远近视角" title="切换远景 / 近景">
+        <span id="zoomLabel">远景</span>
+      </button>
+      <button class="pill icon-btn" id="undoBtn" type="button" aria-label="撤销上一步" title="撤销 (Ctrl+Z)" disabled>
+        <span>↶</span><span class="btn-label">撤销</span>
+      </button>
+      <button class="pill icon-btn square-btn" id="menuBtn" type="button" aria-label="街坊选项" title="街坊选项">⋯</button>
+    </div>
+  </header>
+
+  <!-- Subtle one-time onboarding hint (fades after first placement) -->
+  <div id="onboardHint" role="status">
+    <span>点底部建筑摆在路旁，再拖一段石板路接通</span>
+  </div>
+
+  <!-- Non-blocking subtle toast -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Contextual action bar: ONLY visible when placing a building or selecting an existing item -->
+  <div id="contextBar" hidden>
+    <div class="context-head" id="contextTitle">住宅</div>
+    <div class="context-actions" id="contextActions"></div>
+  </div>
+
+  <!-- Compact bottom build dock -->
+  <nav id="buildDock" aria-label="建造栏">
+    <div class="dock-scroll" id="dockItems"></div>
+  </nav>
+
+  <!-- Lightweight overflow menu (reset town / sound toggle / controls) -->
+  <div id="menuPopover" hidden role="dialog" aria-label="街坊选项">
+    <div class="menu-title">小町营造所 · P0</div>
+    <button class="menu-row" id="soundToggleBtn" type="button">
+      <span>环境木石音效</span>
+      <b id="soundState">开</b>
+    </button>
+    <button class="menu-row" id="resetTownBtn" type="button">
+      <span>重置为初始小街</span>
+      <span class="menu-sub">清空存档</span>
+    </button>
+    <div class="menu-divider"></div>
+    <div class="menu-help">
+      <div><b>铺路 / 广场</b>：点选后在地面拖动连续铺设</div>
+      <div><b>建筑 / 景物</b>：点选后拖移调整，点确认落位</div>
+      <div><b>镜头</b>：单指拖动平移 · 双指捏合缩放 · 滚轮缩放</div>
+      <div><b>编辑</b>：点选已有建筑可旋转、搬移或拆除</div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
