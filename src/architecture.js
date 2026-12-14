@@ -11,8 +11,29 @@ function addBox(parent, w, h, d, x, y, z, mat, cast = true, receive = true) {
   return m;
 }
 
-// Helper to create a sloped Japanese kawara roof section with deep overhanging eaves
-function addGableRoof(parent, width, depth, baseY, peakHeight, mats, overhangX = 0.24, overhangZ = 0.28) {
+// Soft painted contact shadow pad so buildings & props feel grounded on the meadow
+function addContactShadow(parent, w, d, mats, x = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mats.contactShadow);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.014, z);
+  m.userData.isEffect = true;
+  parent.add(m);
+  return m;
+}
+
+// Warm additive ground glow pool visible at Dusk beneath lanterns & shopfronts
+function addDuskGlow(parent, size, mats, x = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mats.duskGlowPool);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.048, z);
+  m.userData.isEffect = true;
+  parent.add(m);
+  return m;
+}
+
+// Helper to create a sloped Japanese roof section with deep overhanging eaves & configurable roof material
+function addGableRoof(parent, width, depth, baseY, peakHeight, mats, overhangX = 0.24, overhangZ = 0.28, roofMat = null) {
+  const rMat = roofMat || mats.kawara;
   const rw = width + overhangX * 2;
   const rd = depth + overhangZ * 2;
   const halfD = rd * 0.5;
@@ -21,7 +42,7 @@ function addGableRoof(parent, width, depth, baseY, peakHeight, mats, overhangX =
 
   // Two roof slopes (front +Z and back -Z)
   for (const dir of [-1, 1]) {
-    const slope = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.11, slopeLen + 0.08), mats.kawara);
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.11, slopeLen + 0.08), rMat);
     slope.position.set(0, baseY + peakHeight * 0.5, dir * (halfD * 0.5));
     slope.rotation.x = dir * slopeAngle;
     slope.castShadow = true;
@@ -258,127 +279,114 @@ export function buildCornerHouseMesh(mats) {
   return root;
 }
 
-// 3. 面包铺 (Ground-floor bakery + 2nd-floor residence, 2x2)
+// 3. 面包铺 (Taisho-retro warm brick & cream bakery with striped awning, copper-patina roof & steaming oven chimney, 2x2)
 export function buildBakeryMesh(mats) {
   const root = new THREE.Group();
-  const bw = 2.74;
-  const bd = 2.34;
+  const bw = 2.7;
+  const bd = 2.26;
+  addContactShadow(root, 3.35, 3.25, mats);
+  addDuskGlow(root, 2.8, mats, 0, 1.3);
 
-  // Stone plinth + welcoming timber threshold
+  // Stone plinth + welcoming paved threshold
   addBox(root, bw + 0.16, 0.14, bd + 0.16, 0, 0.07, -0.1, mats.stoneBase);
-  addBox(root, bw + 0.12, 0.05, 0.44, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone);
+  addBox(root, bw + 0.12, 0.05, 0.5, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone, false, true);
 
-  // Ground floor shopfront
-  const gH = 1.48;
-  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.1, mats.plasterWarm);
-  addBox(root, bw + 0.04, 0.46, bd + 0.04, 0, 0.14 + 0.23, -0.1, mats.cedarMid);
+  // Warm terracotta-brick ground floor (instantly distinct from wooden houses!)
+  const gH = 1.46;
+  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.1, mats.brickWarm);
 
-  // Large warm bakery display window + shop sliding entrance
-  addLatticeWindow(root, 1.26, 0.92, -0.52, 0.92, bd * 0.5 - 0.08, 0, mats, true, 3);
-  addLatticeWindow(root, 0.84, 1.18, 0.72, 0.78, bd * 0.5 - 0.08, 0, mats, true, 2);
+  // Wide display window + warm glass bakery door
+  addLatticeWindow(root, 1.28, 0.92, -0.5, 0.92, bd * 0.5 - 0.08, 0, mats, true, 2);
+  addLatticeWindow(root, 0.82, 1.18, 0.72, 0.78, bd * 0.5 - 0.08, 0, mats, true, 2);
 
-  // Wooden counter ledge outside display window with miniature bread loaves!
-  addBox(root, 1.34, 0.07, 0.24, -0.52, 0.5, bd * 0.5 + 0.04, mats.hinoki);
+  // Wooden bread display shelf outside window
+  addBox(root, 1.34, 0.07, 0.24, -0.5, 0.48, bd * 0.5 + 0.04, mats.hinoki);
   for (let i = 0; i < 4; i++) {
     const loaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), mats.breadCrust);
     loaf.scale.set(1.25, 0.75, 0.9);
-    loaf.position.set(-0.92 + i * 0.26, 0.58, bd * 0.5 + 0.04);
+    loaf.position.set(-0.9 + i * 0.26, 0.56, bd * 0.5 + 0.04);
     root.add(loaf);
   }
 
-  // Deep shopfront overhanging eave (店前檐下留给路人通行)
-  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.09, 0.82), mats.kawara);
-  eave.position.set(0, 1.66, bd * 0.5 + 0.24);
-  eave.rotation.x = 0.26;
-  eave.castShadow = true;
-  eave.receiveShadow = true;
-  root.add(eave);
-  // Cedar eave posts framing the covered front strip
-  addBox(root, 0.09, 1.54, 0.09, -bw * 0.5 - 0.04, 0.77, bd * 0.5 + 0.42, mats.cedarDark);
-  addBox(root, 0.09, 1.54, 0.09, bw * 0.5 + 0.04, 0.77, bd * 0.5 + 0.42, mats.cedarDark);
+  // Iconic ochre-and-cream striped fabric awning (条纹遮阳篷)
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, 0.08, 0.84), mats.awningBakery);
+  awning.position.set(0, 1.62, bd * 0.5 + 0.22);
+  awning.rotation.x = 0.36;
+  awning.castShadow = true;
+  root.add(awning);
+  addBox(root, 0.94, 0.4, 0.07, -0.5, 1.94, bd * 0.5 + 0.06, mats.signBakery);
 
-  // Warm ochre linen noren & horizontal wooden signboard
-  addNoren(root, 0.96, 0.36, 0.72, 1.46, bd * 0.5 + 0.04, 0, mats.norenBakery, 4);
-  addBox(root, 0.92, 0.42, 0.07, -0.52, 1.88, bd * 0.5 + 0.14, mats.signBakery);
-
-  // Small A-frame chalkboard easel beside entrance
-  const easel = new THREE.Group();
-  easel.position.set(1.18, 0.28, bd * 0.5 + 0.38);
-  easel.rotation.y = -0.25;
-  addBox(easel, 0.28, 0.46, 0.04, 0, 0, 0, mats.cedarDark);
-  addBox(easel, 0.22, 0.34, 0.05, 0, 0.02, 0.005, mats.ironDark);
-  root.add(easel);
-
-  // Second floor residence above the bakery
-  const uW = bw - 0.12;
-  const uD = bd - 0.2;
-  const uH = 1.08;
+  // Cream stucco upper story with warm wood trim + copper-patina green pitched roof
+  const uW = bw - 0.16;
+  const uD = bd - 0.18;
+  const uH = 0.98;
   const uY = 0.14 + gH;
-  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.16, mats.plaster);
-  addLatticeWindow(root, 1.46, 0.64, 0, uY + 0.56, uD * 0.5 - 0.14, 0, mats, false, 8);
+  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.14, mats.plasterWarm);
+  addBox(root, uW + 0.12, 0.08, uD + 0.12, 0, uY + 0.04, -0.14, mats.hinoki);
+  addLatticeWindow(root, 0.68, 0.58, -0.52, uY + 0.52, uD * 0.5 - 0.12, 0, mats, false, 2);
+  addLatticeWindow(root, 0.68, 0.58, 0.52, uY + 0.52, uD * 0.5 - 0.12, 0, mats, false, 2);
 
-  // Main gable roof + small brick/copper bakery chimney
-  addGableRoof(root, uW, uD, uY + uH, 0.86, mats, 0.24, 0.32);
-  addBox(root, 0.28, 0.72, 0.28, -0.85, uY + uH + 0.62, -0.5, mats.stoneBase);
-  addBox(root, 0.34, 0.07, 0.34, -0.85, uY + uH + 0.98, -0.5, mats.copperTrim);
+  addGableRoof(root, uW, uD, uY + uH, 0.82, mats, 0.24, 0.3, mats.roofCopperPatina);
 
-  // Warm lantern under shopfront eave
-  addEaveLantern(root, 0.16, 1.38, bd * 0.5 + 0.28, mats);
+  // Tall slender brick oven chimney (with animated steam origin!)
+  addBox(root, 0.34, 1.55, 0.34, -0.96, uY + uH + 0.72, -0.54, mats.brickWarm);
+  addBox(root, 0.42, 0.09, 0.42, -0.96, uY + uH + 1.5, -0.54, mats.stoneBase);
+  root.userData.steamOrigin = new THREE.Vector3(-0.96, uY + uH + 1.58, -0.54);
 
+  addEaveLantern(root, 0.22, 1.38, bd * 0.5 + 0.28, mats);
   return root;
 }
 
-// 4. 文具店 (Ground-floor stationery shop + 2nd-floor residence, 2x2)
+// 4. 文具店 (Showa-era "Kanban-kenchiku" flat-parapet decorative facade in pale slate-blue, 2x2)
 export function buildStationeryMesh(mats) {
   const root = new THREE.Group();
-  const bw = 2.68;
-  const bd = 2.34;
+  const bw = 2.66;
+  const bd = 2.26;
+  addContactShadow(root, 3.3, 3.2, mats);
+  addDuskGlow(root, 2.6, mats, 0, 1.25);
 
-  // Stone plinth
-  addBox(root, bw + 0.16, 0.14, bd + 0.16, 0, 0.07, -0.1, mats.stoneBase);
-  addBox(root, bw + 0.12, 0.05, 0.42, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone);
+  // Stone base + threshold
+  addBox(root, bw + 0.14, 0.14, bd + 0.14, 0, 0.07, -0.08, mats.stoneBase);
+  addBox(root, bw + 0.12, 0.05, 0.44, 0, 0.025, bd * 0.5 + 0.16, mats.plazaStone, false, true);
 
-  // Ground floor
-  const gH = 1.46;
-  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.1, mats.plaster);
-  addBox(root, bw + 0.04, 0.44, bd + 0.04, 0, 0.14 + 0.22, -0.1, mats.cedarDark);
+  // Rear main wooden body (lower behind the signature tall Showa front parapet!)
+  const bodyH = 2.15;
+  addBox(root, bw - 0.12, bodyH, bd - 0.2, 0, 0.14 + bodyH * 0.5, -0.18, mats.plaster);
+  // Hidden sloped roof tucked behind the flat decorative front billboard wall
+  const rearRoof = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.06, 0.1, bd + 0.05), mats.roofSlateBlue);
+  rearRoof.position.set(0, 0.14 + bodyH + 0.18, -0.18);
+  rearRoof.rotation.x = -0.18;
+  rearRoof.castShadow = true;
+  root.add(rearRoof);
 
-  // Shopfront glass showcase + sliding wood-and-glass door
-  addLatticeWindow(root, 0.86, 1.18, -0.68, 0.78, bd * 0.5 - 0.08, 0, mats, true, 2);
-  addLatticeWindow(root, 1.24, 0.92, 0.52, 0.9, bd * 0.5 - 0.08, 0, mats, true, 5);
+  // Iconic Showa "Kanban-kenchiku" tall decorative front facade in pale slate-blue clapboard!
+  const facadeH = 2.74;
+  addBox(root, bw + 0.08, facadeH, 0.24, 0, 0.14 + facadeH * 0.5, bd * 0.5 - 0.08, mats.clapboardBlue);
+  // Stepped classical Showa parapet crown & copper-green cornice molding
+  addBox(root, bw + 0.22, 0.14, 0.34, 0, 0.14 + facadeH + 0.04, bd * 0.5 - 0.06, mats.copperTrim);
+  addBox(root, 1.32, 0.26, 0.28, 0, 0.14 + facadeH + 0.18, bd * 0.5 - 0.07, mats.clapboardBlue);
+  addBox(root, 1.44, 0.08, 0.34, 0, 0.14 + facadeH + 0.32, bd * 0.5 - 0.06, mats.copperTrim);
 
-  // Display shelf of notebooks/washi paper rolls outside window
-  addBox(root, 1.24, 0.07, 0.24, 0.52, 0.48, bd * 0.5 + 0.04, mats.hinoki);
-  for (let i = 0; i < 3; i++) {
-    addBox(root, 0.22, 0.08 + (i % 2) * 0.04, 0.16, 0.18 + i * 0.32, 0.56, bd * 0.5 + 0.04, mats.paperStack, false, false);
+  // Ground floor wide glass display + sliding shop door
+  addLatticeWindow(root, 0.84, 1.18, -0.66, 0.78, bd * 0.5 + 0.04, 0, mats, true, 2);
+  addLatticeWindow(root, 1.24, 0.94, 0.52, 0.92, bd * 0.5 + 0.04, 0, mats, true, 4);
+
+  // Upper facade 3 tall Showa casement windows
+  for (const wx of [-0.76, 0, 0.76]) {
+    addLatticeWindow(root, 0.48, 0.68, wx, 2.08, bd * 0.5 + 0.04, 0, mats, false, 1);
   }
 
-  // Deep shopfront eave
-  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.4, 0.09, 0.8), mats.kawara);
-  eave.position.set(0, 1.64, bd * 0.5 + 0.24);
-  eave.rotation.x = 0.26;
-  eave.castShadow = true;
-  eave.receiveShadow = true;
-  root.add(eave);
-  addBox(root, 0.09, 1.52, 0.09, -bw * 0.5 - 0.04, 0.76, bd * 0.5 + 0.4, mats.cedarDark);
-  addBox(root, 0.09, 1.52, 0.09, bw * 0.5 + 0.04, 0.76, bd * 0.5 + 0.4, mats.cedarDark);
+  // Flat thin metal rain canopy + signboard + outdoor paper/notebook cart
+  addBox(root, bw + 0.18, 0.07, 0.62, 0, 1.54, bd * 0.5 + 0.26, mats.copperTrim);
+  addBox(root, 1.06, 0.38, 0.08, 0, 2.66, bd * 0.5 + 0.08, mats.signStationery);
 
-  // Low-saturation sage-slate noren & hanging vertical signboard
-  addNoren(root, 0.92, 0.36, -0.68, 1.44, bd * 0.5 + 0.04, 0, mats.norenStationery, 3);
-  addBox(root, 0.9, 0.42, 0.07, 0.52, 1.86, bd * 0.5 + 0.14, mats.signStationery);
+  // Wooden display cart with paper rolls outside
+  addBox(root, 0.96, 0.44, 0.32, 0.56, 0.25, bd * 0.5 + 0.22, mats.hinoki);
+  for (let i = 0; i < 3; i++) {
+    addBox(root, 0.22, 0.09, 0.18, 0.26 + i * 0.3, 0.52, bd * 0.5 + 0.22, mats.paperStack, false, false);
+  }
 
-  // Second floor residence with dark cedar lattice bay
-  const uW = bw - 0.1;
-  const uD = bd - 0.18;
-  const uH = 1.12;
-  const uY = 0.14 + gH;
-  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.15, mats.plasterWarm);
-  addLatticeWindow(root, 0.92, 0.64, -0.58, uY + 0.56, uD * 0.5 - 0.13, 0, mats, false, 5);
-  addLatticeWindow(root, 0.92, 0.64, 0.58, uY + 0.56, uD * 0.5 - 0.13, 0, mats, false, 5);
-
-  addGableRoof(root, uW, uD, uY + uH, 0.82, mats, 0.24, 0.32);
-  addEaveLantern(root, -0.1, 1.36, bd * 0.5 + 0.28, mats);
-
+  addEaveLantern(root, -0.14, 1.32, bd * 0.5 + 0.34, mats);
   return root;
 }
 
@@ -594,146 +602,323 @@ export function buildCourtyardHouseMesh(mats) {
   return root;
 }
 
-// 12. 甘味茶屋 (Traditional Japanese matcha & wagashi teahouse with red-cloth outdoor bench, 2x2)
+// 12. 甘味茶屋 (1-story wide sweeping Sukiya tea pavilion with giant iconic vermilion tea umbrella 野点傘, 2x2)
 export function buildTeahouseMesh(mats) {
   const root = new THREE.Group();
   const bw = 2.66;
-  const bd = 2.18;
+  const bd = 1.62;
+  addContactShadow(root, 3.35, 3.2, mats);
+  addDuskGlow(root, 2.9, mats, 0.2, 0.95);
 
-  addBox(root, bw + 0.16, 0.14, bd + 0.16, 0, 0.07, -0.2, mats.stoneBase);
-  addBox(root, bw + 0.14, 0.05, 0.76, 0, 0.025, bd * 0.5 + 0.18, mats.plazaStone, false, true);
+  // Warm gravel & stone patio in front for the open-air tea seating
+  addBox(root, 3.04, 0.05, 1.24, 0, 0.025, 0.86, mats.gravelSand, false, true);
+  addBox(root, bw + 0.14, 0.14, bd + 0.14, 0, 0.07, -0.58, mats.stoneBase);
 
-  // Ground floor timber teahouse
-  const gH = 1.42;
-  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.2, mats.plasterWarm);
-  addBox(root, bw + 0.04, 0.5, bd + 0.04, 0, 0.14 + 0.25, -0.2, mats.cedarDark);
+  // Single-story low & wide timber pavilion (instantly different low silhouette!)
+  const gH = 1.34;
+  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.58, mats.plasterWarm);
+  addBox(root, bw + 0.04, 0.42, bd + 0.04, 0, 0.14 + 0.21, -0.58, mats.cedarMid);
+  // Wide warm glowing shoji sliding screens
+  addLatticeWindow(root, 1.1, 0.98, -0.56, 0.72, bd * 0.5 - 0.56, 0, mats, true, 5);
+  addLatticeWindow(root, 0.96, 0.98, 0.62, 0.72, bd * 0.5 - 0.56, 0, mats, true, 4);
 
-  // Warm shoji windows + sliding entrance
-  addLatticeWindow(root, 0.92, 1.1, -0.58, 0.74, bd * 0.5 - 0.18, 0, mats, true, 3);
-  addLatticeWindow(root, 1.14, 0.86, 0.58, 0.88, bd * 0.5 - 0.18, 0, mats, true, 6);
+  // Sweeping rustic hinoki-bark / moss thatch hipped roof (入母屋風)
+  const hipRoof = new THREE.Mesh(new THREE.ConeGeometry(2.22, 0.92, 4), mats.roofThatchWarm);
+  hipRoof.scale.set(1.12, 1, 0.84);
+  hipRoof.position.set(0, 0.14 + gH + 0.44, -0.54);
+  hipRoof.rotation.y = Math.PI * 0.25;
+  hipRoof.castShadow = true;
+  hipRoof.receiveShadow = true;
+  root.add(hipRoof);
+  addBox(root, 1.48, 0.12, 0.16, 0, 0.14 + gH + 0.88, -0.54, mats.cedarDark);
 
-  // Deep eave shelter
-  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.42, 0.09, 0.84), mats.kawara);
-  eave.position.set(0, 1.62, bd * 0.5 + 0.16);
-  eave.rotation.x = 0.25;
-  eave.castShadow = true;
-  root.add(eave);
+  // Matcha noren & signboard
+  addNoren(root, 0.96, 0.36, -0.56, 1.32, bd * 0.5 - 0.42, 0, mats.norenTea, 4);
+  addBox(root, 0.84, 0.38, 0.07, 0.64, 1.62, bd * 0.5 - 0.36, mats.signTea);
 
-  // Iconic outdoor Japanese tea bench draped in red cloth (緋毛氈 縁台) + tiny tea cup
-  addBox(root, 1.08, 0.26, 0.46, 0.56, 0.16, bd * 0.5 + 0.26, mats.cedarDark);
-  addBox(root, 1.12, 0.06, 0.5, 0.56, 0.31, bd * 0.5 + 0.26, mats.teaRedCloth);
-  // Matcha-green noren & signboard
-  addNoren(root, 0.94, 0.38, -0.58, 1.42, bd * 0.5 - 0.06, 0, mats.norenTea, 4);
-  addBox(root, 0.86, 0.4, 0.07, 0.58, 1.84, bd * 0.5 + 0.04, mats.signTea);
+  // Iconic red-cloth outdoor tea bench (緋毛氈 縁台) + giant vermilion Japanese tea parasol (野点傘)!
+  addBox(root, 1.16, 0.26, 0.5, 0.46, 0.16, 0.84, mats.cedarDark);
+  addBox(root, 1.2, 0.06, 0.54, 0.46, 0.31, 0.84, mats.teaRedCloth);
 
-  // Second floor tatami room + hipped kawara roof
-  const uW = bw - 0.14;
-  const uD = bd - 0.18;
-  const uH = 1.02;
-  const uY = 0.14 + gH;
-  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.24, mats.plaster);
-  addLatticeWindow(root, 1.38, 0.62, 0, uY + 0.52, uD * 0.5 - 0.22, 0, mats, false, 8);
-  addGableRoof(root, uW, uD, uY + uH, 0.84, mats, 0.28, 0.34);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.82, 8), mats.cedarDark);
+  pole.position.set(0.46, 0.94, 0.84);
+  pole.castShadow = true;
+  root.add(pole);
+  const umbrella = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.32, 12), mats.vermilionSoft);
+  umbrella.position.set(0.46, 1.84, 0.84);
+  umbrella.castShadow = true;
+  root.add(umbrella);
+  const uCap = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.08, 8), mats.cedarDark);
+  uCap.position.set(0.46, 2.02, 0.84);
+  root.add(uCap);
 
-  // Pair of warm hanging paper lanterns
-  addEaveLantern(root, -1.16, 1.34, bd * 0.5 + 0.26, mats);
-  addEaveLantern(root, 1.16, 1.34, bd * 0.5 + 0.26, mats);
+  addEaveLantern(root, -1.1, 1.24, 0.42, mats);
   return root;
 }
 
-// 13. 古书店 (Cozy Japanese secondhand bookstore with outdoor bookstands, 2x2)
+// 13. 古书店 (Tall dark Yakisugi charred-cedar townhouse with stepped Udatsu fire-walls & blue awning, 2x2)
 export function buildBookstoreMesh(mats) {
   const root = new THREE.Group();
-  const bw = 2.7;
-  const bd = 2.28;
+  const bw = 2.52;
+  const bd = 2.26;
+  addContactShadow(root, 3.25, 3.2, mats);
+  addDuskGlow(root, 2.6, mats, 0, 1.2);
 
-  addBox(root, bw + 0.16, 0.14, bd + 0.16, 0, 0.07, -0.14, mats.stoneBase);
-  addBox(root, bw + 0.14, 0.05, 0.56, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone, false, true);
+  addBox(root, bw + 0.18, 0.14, bd + 0.18, 0, 0.07, -0.12, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.58, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone, false, true);
 
-  const gH = 1.46;
-  addBox(root, bw, gH, bd, 0, 0.14 + gH * 0.5, -0.14, mats.cedarMid);
-  addBox(root, bw + 0.04, 0.42, bd + 0.04, 0, 0.14 + 0.21, -0.14, mats.cedarDark);
+  // Dark charred cedar (焼杉) 2-story narrow-feeling body
+  const gH = 1.48;
+  const uH = 1.22;
+  addBox(root, bw, gH + uH, bd, 0, 0.14 + (gH + uH) * 0.5, -0.12, mats.charredCedar);
 
-  addLatticeWindow(root, 0.84, 1.16, 0.66, 0.76, bd * 0.5 - 0.12, 0, mats, true, 2);
-  addLatticeWindow(root, 1.24, 0.9, -0.52, 0.92, bd * 0.5 - 0.12, 0, mats, true, 4);
-
-  // Outdoor stepped wooden bookstand filled with miniature colorful book spines!
-  addBox(root, 1.26, 0.42, 0.34, -0.52, 0.24, bd * 0.5 + 0.08, mats.cedarDark);
-  for (let i = 0; i < 8; i++) {
-    const bMat = mats.bookPalette[i % mats.bookPalette.length];
-    addBox(root, 0.11, 0.19 + (i % 3) * 0.03, 0.18, -1.0 + i * 0.135, 0.54, bd * 0.5 + 0.08, bMat, false, false);
+  // Stepped white-plaster Udatsu (うだつ) fire-wall wings on left & right sides!
+  for (const sx of [-bw * 0.5 - 0.06, bw * 0.5 + 0.06]) {
+    addBox(root, 0.14, 1.4, 0.72, sx, 1.9, bd * 0.5 - 0.46, mats.plaster);
+    addBox(root, 0.22, 0.08, 0.84, sx, 2.64, bd * 0.5 - 0.46, mats.kawaraRidge);
   }
 
-  // Deep eave + indigo noren + 古書 sign
-  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.42, 0.09, 0.82), mats.kawara);
-  eave.position.set(0, 1.64, bd * 0.5 + 0.22);
-  eave.rotation.x = 0.26;
-  eave.castShadow = true;
-  root.add(eave);
-  addNoren(root, 0.9, 0.36, 0.66, 1.44, bd * 0.5, 0, mats.norenBook, 3);
-  addBox(root, 0.92, 0.4, 0.07, -0.52, 1.86, bd * 0.5 + 0.1, mats.signBook);
+  addLatticeWindow(root, 0.84, 1.16, 0.64, 0.76, bd * 0.5 - 0.1, 0, mats, true, 2);
+  addLatticeWindow(root, 1.18, 0.9, -0.5, 0.92, bd * 0.5 - 0.1, 0, mats, true, 4);
+  addLatticeWindow(root, 1.56, 0.74, 0, 2.16, bd * 0.5 - 0.1, 0, mats, false, 9);
 
-  // Second floor timber study + gable roof
-  const uW = bw - 0.1;
-  const uD = bd - 0.2;
-  const uH = 1.14;
-  const uY = 0.14 + gH;
-  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.18, mats.plaster);
-  addLatticeWindow(root, 1.56, 0.68, 0, uY + 0.56, uD * 0.5 - 0.16, 0, mats, false, 9);
-  addGableRoof(root, uW, uD, uY + uH, 0.86, mats, 0.24, 0.32);
+  // Outdoor stepped wooden bookstand filled with colorful book spines
+  addBox(root, 1.26, 0.44, 0.36, -0.5, 0.25, bd * 0.5 + 0.1, mats.cedarMid);
+  for (let i = 0; i < 8; i++) {
+    const bMat = mats.bookPalette[i % mats.bookPalette.length];
+    addBox(root, 0.11, 0.2 + (i % 3) * 0.03, 0.18, -0.98 + i * 0.135, 0.56, bd * 0.5 + 0.1, bMat, false, false);
+  }
 
-  addEaveLantern(root, 0.08, 1.36, bd * 0.5 + 0.24, mats);
+  // Deep indigo canvas awning + 古書 sign
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.18, 0.08, 0.8), mats.awningBook);
+  awning.position.set(0, 1.64, bd * 0.5 + 0.2);
+  awning.rotation.x = 0.34;
+  awning.castShadow = true;
+  root.add(awning);
+  addBox(root, 0.94, 0.4, 0.08, -0.45, 1.88, bd * 0.5 + 0.04, mats.signBook);
+
+  // Steep dark kawara roof
+  addGableRoof(root, bw, bd, 0.14 + gH + uH, 0.96, mats, 0.22, 0.32, mats.kawara);
+  addEaveLantern(root, 0.16, 1.38, bd * 0.5 + 0.28, mats);
   return root;
 }
 
-// 14. 小邮局 (Retro Japanese neighborhood post office with vermilion postbox, 2x2)
+// 14. 小邮局 (Taisho-era wooden civic hall: sage-green clapboard + steep terracotta roof + triangular clock gable, 2x2)
 export function buildPostOfficeMesh(mats) {
   const root = new THREE.Group();
-  const bw = 2.68;
-  const bd = 2.3;
+  const bw = 2.72;
+  const bd = 2.18;
+  addContactShadow(root, 3.35, 3.2, mats);
+  addDuskGlow(root, 2.7, mats, 0, 1.25);
 
-  addBox(root, bw + 0.16, 0.16, bd + 0.16, 0, 0.08, -0.12, mats.stoneBase);
-  addBox(root, bw + 0.14, 0.05, 0.5, 0, 0.025, bd * 0.5 + 0.14, mats.plazaStone, false, true);
+  addBox(root, bw + 0.16, 0.18, bd + 0.16, 0, 0.09, -0.14, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.56, 0, 0.025, bd * 0.5 + 0.16, mats.plazaStone, false, true);
 
-  const gH = 1.5;
-  addBox(root, bw, gH, bd, 0, 0.16 + gH * 0.5, -0.12, mats.plaster);
-  addBox(root, bw + 0.04, 0.48, bd + 0.04, 0, 0.16 + 0.24, -0.12, mats.cedarMid);
+  // Sage-green painted wooden clapboard 1.5-story civic hall!
+  const h = 1.92;
+  addBox(root, bw, h, bd, 0, 0.18 + h * 0.5, -0.14, mats.clapboardSage);
+  // Crisp cream corner pilasters
+  for (const px of [-bw * 0.5, bw * 0.5]) {
+    addBox(root, 0.12, h, 0.12, px, 0.18 + h * 0.5, bd * 0.5 - 0.14, mats.plaster);
+    addBox(root, 0.12, h, 0.12, px, 0.18 + h * 0.5, -bd * 0.5 - 0.14, mats.plaster);
+  }
 
-  // Wide counter window + double timber entrance
-  addLatticeWindow(root, 1.18, 0.88, -0.52, 0.94, bd * 0.5 - 0.1, 0, mats, true, 4);
-  addLatticeWindow(root, 0.86, 1.18, 0.68, 0.78, bd * 0.5 - 0.1, 0, mats, true, 2);
+  // Tall symmetrical civic windows + center double door
+  addLatticeWindow(root, 0.72, 1.06, -0.82, 1.06, bd * 0.5 - 0.12, 0, mats, true, 2);
+  addLatticeWindow(root, 0.72, 1.06, 0.82, 1.06, bd * 0.5 - 0.12, 0, mats, true, 2);
+  addLatticeWindow(root, 0.72, 1.24, 0, 0.84, bd * 0.5 - 0.12, 0, mats, true, 1);
 
-  // Overhanging eave with copper trim accent & 〒 signboard
-  const eave = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.38, 0.09, 0.76), mats.copperTrim);
-  eave.position.set(0, 1.7, bd * 0.5 + 0.2);
-  eave.rotation.x = 0.24;
-  eave.castShadow = true;
-  root.add(eave);
-  addBox(root, 0.96, 0.42, 0.08, 0, 1.96, bd * 0.5 + 0.08, mats.signPost);
+  // Steep terracotta-red roof!
+  addGableRoof(root, bw, bd, 0.18 + h, 1.02, mats, 0.24, 0.3, mats.roofTerracotta);
 
-  // Iconic round Japanese red postbox right outside the entrance!
-  const postPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.36, 8), mats.stoneBase);
-  postPedestal.position.set(-1.14, 0.2, bd * 0.5 + 0.28);
+  // Iconic central triangular front entrance gable + round white station clock!
+  const porchH = 1.58;
+  addBox(root, 1.18, 0.12, 0.58, 0, porchH, bd * 0.5 + 0.16, mats.plaster);
+  addBox(root, 0.08, porchH, 0.08, -0.52, porchH * 0.5, bd * 0.5 + 0.38, mats.plaster);
+  addBox(root, 0.08, porchH, 0.08, 0.52, porchH * 0.5, bd * 0.5 + 0.38, mats.plaster);
+
+  const dormRoof = new THREE.Mesh(new THREE.ConeGeometry(0.92, 0.72, 4), mats.roofTerracotta);
+  dormRoof.position.set(0, porchH + 0.5, bd * 0.5 + 0.02);
+  dormRoof.rotation.y = Math.PI * 0.25;
+  dormRoof.castShadow = true;
+  root.add(dormRoof);
+
+  // Round white clock mounted on the front gable!
+  const clock = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16), mats.clockFace);
+  clock.rotation.x = Math.PI * 0.5;
+  clock.position.set(0, porchH + 0.54, bd * 0.5 + 0.44);
+  root.add(clock);
+  addBox(root, 0.92, 0.34, 0.07, 0, porchH + 0.12, bd * 0.5 + 0.42, mats.signPost);
+
+  // Round vermilion postbox right outside
+  const postPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.34, 8), mats.stoneBase);
+  postPedestal.position.set(-1.12, 0.19, bd * 0.5 + 0.3);
   root.add(postPedestal);
   const postBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.46, 10), mats.vermilionSoft);
-  postBody.position.set(-1.14, 0.58, bd * 0.5 + 0.28);
+  postBody.position.set(-1.12, 0.56, bd * 0.5 + 0.3);
   postBody.castShadow = true;
   root.add(postBody);
   const postCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.08, 10), mats.vermilionSoft);
-  postCap.position.set(-1.14, 0.83, bd * 0.5 + 0.28);
+  postCap.position.set(-1.12, 0.81, bd * 0.5 + 0.3);
   root.add(postCap);
 
-  // Second floor office + hipped/gable roof
-  const uW = bw - 0.12;
-  const uD = bd - 0.16;
-  const uH = 1.06;
-  const uY = 0.16 + gH;
-  addBox(root, uW, uH, uD, 0, uY + uH * 0.5, -0.16, mats.plasterWarm);
-  addLatticeWindow(root, 0.68, 0.64, -0.62, uY + 0.54, uD * 0.5 - 0.14, 0, mats, false, 3);
-  addLatticeWindow(root, 0.68, 0.64, 0.62, uY + 0.54, uD * 0.5 - 0.14, 0, mats, false, 3);
-  addGableRoof(root, uW, uD, uY + uH, 0.82, mats, 0.24, 0.32);
+  return root;
+}
 
-  addEaveLantern(root, 0.14, 1.4, bd * 0.5 + 0.24, mats);
+// 14b. 街坊钱汤 (Iconic Japanese Sento bathhouse with curved Karahafu entrance gable, ゆ noren & tall brick smokestack!, 2x2)
+export function buildSentoMesh(mats) {
+  const root = new THREE.Group();
+  const bw = 2.74;
+  const bd = 2.3;
+  addContactShadow(root, 3.4, 3.3, mats);
+  addDuskGlow(root, 3.0, mats, 0, 1.3);
+
+  addBox(root, bw + 0.16, 0.16, bd + 0.16, 0, 0.08, -0.1, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.5, 0, 0.025, bd * 0.5 + 0.18, mats.plazaStone, false, true);
+
+  // Main high-ceilinged bathhouse hall with sky-blue ceramic tile lower trim!
+  const h = 1.98;
+  addBox(root, bw, h, bd, 0, 0.16 + h * 0.5, -0.1, mats.plaster);
+  addBox(root, bw + 0.05, 0.64, bd + 0.05, 0, 0.16 + 0.32, -0.1, mats.tileBlue);
+
+  // Clerestory steam-vent windows high under the eaves
+  addLatticeWindow(root, 1.84, 0.46, 0, 1.78, bd * 0.5 - 0.08, 0, mats, true, 8);
+  addLatticeWindow(root, 1.12, 1.18, 0, 0.78, bd * 0.5 - 0.08, 0, mats, true, 3);
+
+  // Classic ゆ (yu) indigo bathhouse noren
+  addBox(root, 1.12, 0.48, 0.04, 0, 1.24, bd * 0.5 + 0.12, mats.norenSento);
+
+  // Sweeping main kawara gable roof
+  addGableRoof(root, bw, bd, 0.16 + h, 0.92, mats, 0.26, 0.32, mats.roofSlateBlue);
+
+  // Iconic curved Karahafu (唐破風) arched temple-style entrance gable!
+  const kara = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.76, 0.76, 0.78, 12, 1, false, -Math.PI * 0.45, Math.PI * 0.9),
+    mats.kawara
+  );
+  kara.rotation.z = Math.PI * 0.5;
+  kara.rotation.y = Math.PI * 0.5;
+  kara.position.set(0, 1.56, bd * 0.5 + 0.28);
+  kara.castShadow = true;
+  root.add(kara);
+  addBox(root, 0.09, 1.56, 0.09, -0.68, 0.82, bd * 0.5 + 0.44, mats.cedarDark);
+  addBox(root, 0.09, 1.56, 0.09, 0.68, 0.82, bd * 0.5 + 0.44, mats.cedarDark);
+
+  // Towering tapering brick bathhouse smokestack (煙突) — unmistakable neighborhood landmark!
+  const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.29, 3.65, 10), mats.brickWarm);
+  stack.position.set(0.98, 2.55, -0.82);
+  stack.castShadow = true;
+  root.add(stack);
+  const stackRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.12, 10), mats.ironDark);
+  stackRing.position.set(0.98, 4.32, -0.82);
+  root.add(stackRing);
+  root.userData.steamOrigin = new THREE.Vector3(0.98, 4.44, -0.82);
+
+  addEaveLantern(root, -0.86, 1.32, bd * 0.5 + 0.36, mats);
+  addEaveLantern(root, 0.86, 1.32, bd * 0.5 + 0.36, mats);
+  return root;
+}
+
+// 14c. 暖帘小馆 (Lively 1-story timber ramen/izakaya eatery with glowing red chōchin lanterns & outdoor stools, 2x2)
+export function buildIzakayaMesh(mats) {
+  const root = new THREE.Group();
+  const bw = 2.66;
+  const bd = 1.92;
+  addContactShadow(root, 3.3, 3.1, mats);
+  addDuskGlow(root, 3.2, mats, 0, 1.15);
+
+  addBox(root, bw + 0.16, 0.12, bd + 0.16, 0, 0.06, -0.26, mats.stoneBase);
+  addBox(root, bw + 0.14, 0.05, 0.92, 0, 0.025, 0.94, mats.plazaStone, false, true);
+
+  // Compact 1-story warm cedar body with glowing glass sliding doors across entire front!
+  const h = 1.54;
+  addBox(root, bw, h, bd, 0, 0.12 + h * 0.5, -0.26, mats.cedarMid);
+  addLatticeWindow(root, 2.26, 1.12, 0, 0.78, bd * 0.5 - 0.24, 0, mats, true, 6);
+
+  // Sloped single-pitch slate-blue metal roof (片流れ屋根 — super recognizable low eatery silhouette!)
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.44, 0.1, bd + 1.05), mats.roofSlateBlue);
+  roof.position.set(0, 1.9, -0.06);
+  roof.rotation.x = 0.22;
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  root.add(roof);
+
+  // Crimson 麺・酒 noren banner + wooden counter + 3 outdoor wooden stools
+  addBox(root, 1.38, 0.42, 0.04, -0.35, 1.32, bd * 0.5 - 0.04, mats.norenIzakaya);
+  addBox(root, 1.6, 0.08, 0.28, -0.2, 0.58, bd * 0.5 - 0.02, mats.hinoki);
+  for (let i = 0; i < 3; i++) {
+    const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.34, 8), mats.cedarDark);
+    stool.position.set(-0.74 + i * 0.52, 0.2, bd * 0.5 + 0.28);
+    stool.castShadow = true;
+    root.add(stool);
+  }
+
+  // Pair of iconic glowing red Chōchin lanterns (赤提灯)!
+  for (const lx of [-1.14, 1.12]) {
+    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.11, 0.34, 10), mats.lanternRed);
+    lantern.position.set(lx, 1.34, bd * 0.5 + 0.26);
+    root.add(lantern);
+    addBox(root, 0.16, 0.03, 0.16, lx, 1.52, bd * 0.5 + 0.26, mats.ironDark, false, false);
+    addBox(root, 0.16, 0.03, 0.16, lx, 1.16, bd * 0.5 + 0.26, mats.ironDark, false, false);
+  }
+
+  // Side exhaust vent with gentle cooking steam
+  addBox(root, 0.24, 0.46, 0.24, 1.08, 2.26, -0.78, mats.ironDark);
+  root.userData.steamOrigin = new THREE.Vector3(1.08, 2.54, -0.78);
+  return root;
+}
+
+// 14d. 町内神社 (Raised stone-stepped neighborhood Shinto shrine with vermilion pillars, sweeping copper-green roof & golden finials, 2x2)
+export function buildShrineMesh(mats) {
+  const root = new THREE.Group();
+  addContactShadow(root, 3.4, 3.35, mats);
+  addDuskGlow(root, 2.9, mats, 0, 0.85);
+
+  // Pale sacred gravel forecourt + raised stone sanctuary platform & steps
+  addBox(root, 3.04, 0.05, 3.04, 0, 0.025, 0, mats.gravelSand, false, true);
+  addBox(root, 2.48, 0.34, 2.02, 0, 0.2, -0.32, mats.stoneBase);
+  addBox(root, 0.96, 0.12, 0.34, 0, 0.1, 0.84, mats.stoneCurb);
+  addBox(root, 0.96, 0.24, 0.28, 0, 0.16, 0.62, mats.stoneCurb);
+
+  // Inner sanctuary wooden chamber + vermilion perimeter pillars
+  addBox(root, 1.74, 1.24, 1.24, 0, 0.36 + 0.62, -0.44, mats.plasterWarm);
+  addLatticeWindow(root, 0.86, 0.88, 0, 0.94, 0.2, 0, mats, true, 4);
+
+  for (const px of [-1.02, -0.42, 0.42, 1.02]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 1.38, 8), mats.vermilionSoft);
+    p.position.set(px, 1.04, 0.5);
+    p.castShadow = true;
+    root.add(p);
+  }
+  // Vermilion tie-beam & wooden offering box (賽銭箱)
+  addBox(root, 2.24, 0.12, 0.12, 0, 1.68, 0.5, mats.vermilionSoft);
+  addBox(root, 0.64, 0.32, 0.34, 0, 0.52, 0.48, mats.cedarMid);
+  // Golden bell & shimenawa rope accent
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), mats.goldAccent);
+  bell.position.set(0, 1.48, 0.52);
+  root.add(bell);
+
+  // Dramatic sweeping copper-patina green roof (銅板葺) + crossed golden Chigi/Katsuogi finials!
+  addGableRoof(root, 2.22, 1.84, 1.72, 0.96, mats, 0.36, 0.42, mats.roofCopperPatina);
+  // Golden Katsuogi roof logs along ridge
+  for (let i = -2; i <= 2; i++) {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.42, 8), mats.goldAccent);
+    log.rotation.x = Math.PI * 0.5;
+    log.position.set(i * 0.42, 2.78, -0.1);
+    root.add(log);
+  }
+  // Crossed golden Chigi end-finials
+  for (const sx of [-1.15, 1.15]) {
+    for (const dir of [-1, 1]) {
+      const chigi = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.62, 0.08), mats.goldAccent);
+      chigi.position.set(sx, 2.94, -0.1 + dir * 0.1);
+      chigi.rotation.x = dir * 0.45;
+      root.add(chigi);
+    }
+  }
+
+  addEaveLantern(root, -0.94, 1.42, 0.64, mats);
+  addEaveLantern(root, 0.94, 1.42, 0.64, mats);
   return root;
 }
 
@@ -944,6 +1129,9 @@ export function createItemMesh(type, mats, options = {}) {
     case 'teahouse': return buildTeahouseMesh(mats);
     case 'bookstore': return buildBookstoreMesh(mats);
     case 'post_office': return buildPostOfficeMesh(mats);
+    case 'sento': return buildSentoMesh(mats);
+    case 'izakaya': return buildIzakayaMesh(mats);
+    case 'shrine': return buildShrineMesh(mats);
     case 'engawa': return buildEngawaMesh(mats);
     case 'road': return buildRoadMesh(mats, mask);
     case 'plaza': return buildPlazaMesh(mats);
@@ -952,7 +1140,11 @@ export function createItemMesh(type, mats, options = {}) {
     case 'maple': return buildMapleMesh(mats, variant);
     case 'bamboo': return buildBambooMesh(mats);
     case 'bench': return buildBenchMesh(mats);
-    case 'lantern': return buildLanternMesh(mats);
+    case 'lantern': {
+      const l = buildLanternMesh(mats);
+      addDuskGlow(l, 2.2, mats, 0, 0);
+      return l;
+    }
     case 'shrine_gate': return buildShrineGateMesh(mats);
     case 'postbox': return buildPostboxMesh(mats);
     case 'well': return buildWellMesh(mats);
@@ -1078,6 +1270,10 @@ export function createResidentMesh(mats, colorIdx = 0) {
 export function applyGhostMaterial(group, valid, mats) {
   const targetMat = valid ? mats.ghostValid : mats.ghostInvalid;
   group.traverse((obj) => {
+    if (obj.userData && obj.userData.isEffect) {
+      obj.visible = false;
+      return;
+    }
     if (obj.isMesh) {
       obj.material = targetMat;
       obj.castShadow = false;

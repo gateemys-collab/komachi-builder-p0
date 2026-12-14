@@ -105,6 +105,24 @@ export const STREET_COMBOS = [
       return hasNearPair(items, ['shrine_gate'], ['lantern'], 3.0) && hasNearPair(items, ['shrine_gate'], ['maple', 'tree'], 3.5);
     },
   },
+  {
+    id: 'sento_evening_lane',
+    name: '钱汤晚风巷',
+    hint: '街坊钱汤旁开一间暖帘小馆，泡完汤吃碗热面',
+    check: (grid) => {
+      const items = Array.from(grid.items.values());
+      return hasNearPair(items, ['sento'], ['izakaya'], 4.2);
+    },
+  },
+  {
+    id: 'shrine_approach',
+    name: '红叶神社参道',
+    hint: '町内神社前配小鸟居、飞石小径或红叶枫树',
+    check: (grid) => {
+      const items = Array.from(grid.items.values());
+      return hasNearPair(items, ['shrine'], ['shrine_gate', 'stepping_stone'], 3.8) && hasNearPair(items, ['shrine'], ['maple', 'lantern'], 4.0);
+    },
+  },
 ];
 
 // Gentle, optional Resident Wishes (inspired by Town to City's living suggestion box)

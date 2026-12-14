@@ -460,9 +460,177 @@ export function createMaterialLibrary() {
     }),
     // New P1 architectural & courtyard prop materials
     vermilionSoft: new THREE.MeshStandardMaterial({
-      color: 0xb04638, // muted Japanese vermilion (朱色) for torii & Showa postbox
-      roughness: 0.68,
+      color: 0xb04638, // muted Japanese vermilion (朱色) for torii, shrine & Showa postbox
+      roughness: 0.66,
       metalness: 0.06,
+    }),
+    // Distinct district roof & facade materials (eliminates same-y look!)
+    brickWarm: new THREE.MeshStandardMaterial({
+      map: makeCanvasTexture(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#c5b8a4';
+        ctx.fillRect(0, 0, w, h);
+        const tones = ['#9e5b46', '#a8644d', '#8e513e', '#b26d54'];
+        const rows = 8;
+        const rh = h / rows;
+        for (let r = 0; r < rows; r++) {
+          const off = (r % 2) * 24;
+          for (let c = -1; c < 6; c++) {
+            ctx.fillStyle = tones[(r * 3 + c + 8) % tones.length];
+            ctx.fillRect(c * 48 + off + 2, r * rh + 2, 44, rh - 4);
+          }
+        }
+      }, 1.5, 1.5),
+      roughness: 0.88,
+      metalness: 0.02,
+    }),
+    clapboardSage: new THREE.MeshStandardMaterial({
+      map: createWoodTexture('#8fa394', 'rgba(42,60,48,0.22)', 10), // Taisho-retro sage wood siding (post office)
+      roughness: 0.82,
+      metalness: 0.02,
+    }),
+    clapboardBlue: new THREE.MeshStandardMaterial({
+      map: createWoodTexture('#738896', 'rgba(30,44,54,0.22)', 10), // Showa pale slate-blue kanban facade
+      roughness: 0.82,
+      metalness: 0.04,
+    }),
+    charredCedar: new THREE.MeshStandardMaterial({
+      map: createWoodTexture('#332924', 'rgba(12,8,6,0.34)', 10), // Yakisugi dark charred cedar (bookstore)
+      roughness: 0.84,
+      metalness: 0.04,
+    }),
+    roofTerracotta: new THREE.MeshStandardMaterial({
+      map: makeCanvasTexture(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#8f4b3b';
+        ctx.fillRect(0, 0, w, h);
+        for (let c = 0; c < 12; c++) {
+          ctx.fillStyle = c % 2 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,220,190,0.08)';
+          ctx.fillRect((c * w) / 12, 0, w / 12, h);
+        }
+        for (let r = 0; r < 8; r++) {
+          ctx.fillStyle = 'rgba(30,12,8,0.28)';
+          ctx.fillRect(0, (r * h) / 8, w, 2.5);
+        }
+      }, 2, 1.5),
+      roughness: 0.64,
+      metalness: 0.08,
+    }),
+    roofCopperPatina: new THREE.MeshStandardMaterial({
+      map: makeCanvasTexture(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#5c8577';
+        ctx.fillRect(0, 0, w, h);
+        for (let c = 0; c < 10; c++) {
+          ctx.fillStyle = c % 2 === 0 ? 'rgba(25,45,38,0.16)' : 'rgba(210,240,228,0.12)';
+          ctx.fillRect((c * w) / 10, 0, w / 10, h);
+        }
+      }, 2, 1.5),
+      roughness: 0.48,
+      metalness: 0.34,
+    }),
+    roofThatchWarm: new THREE.MeshStandardMaterial({
+      map: createWoodTexture('#7d7058', 'rgba(48,40,28,0.28)', 14), // Teahouse rustic hinoki-bark / moss thatch roof
+      roughness: 0.92,
+      metalness: 0.0,
+    }),
+    roofSlateBlue: new THREE.MeshStandardMaterial({
+      map: makeCanvasTexture(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#47596b';
+        ctx.fillRect(0, 0, w, h);
+        for (let c = 0; c < 12; c++) {
+          ctx.fillStyle = c % 2 === 0 ? 'rgba(15,24,34,0.2)' : 'rgba(200,220,240,0.08)';
+          ctx.fillRect((c * w) / 12, 0, w / 12, h);
+        }
+      }, 2, 1.5),
+      roughness: 0.58,
+      metalness: 0.2,
+    }),
+    awningBakery: new THREE.MeshStandardMaterial({
+      map: makeCanvasTexture(128, 128, (ctx, w, h) => {
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#b86c43' : '#f2eadb';
+          ctx.fillRect((i * w) / 8, 0, w / 8, h);
+        }
+      }),
+      roughness: 0.88,
+    }),
+    awningBook: new THREE.MeshStandardMaterial({
+      color: 0x3b4d63,
+      roughness: 0.9,
+    }),
+    tileBlue: new THREE.MeshStandardMaterial({
+      color: 0x6f94a6, // Sento bathhouse sky-blue ceramic tile trim
+      roughness: 0.35,
+      metalness: 0.08,
+    }),
+    goldAccent: new THREE.MeshStandardMaterial({
+      color: 0xcfa455, // Shrine finials & clock trim
+      roughness: 0.38,
+      metalness: 0.55,
+    }),
+    clockFace: new THREE.MeshStandardMaterial({
+      map: makeCanvasTexture(128, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#f5f0e4';
+        ctx.beginPath();
+        ctx.arc(w / 2, h / 2, 58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#3d362e';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(w / 2, h / 2);
+        ctx.lineTo(w / 2, 26);
+        ctx.moveTo(w / 2, h / 2);
+        ctx.lineTo(w / 2 + 24, h / 2 + 10);
+        ctx.stroke();
+      }),
+      roughness: 0.5,
+    }),
+    lanternRed: new THREE.MeshStandardMaterial({
+      color: 0xd94c3d,
+      emissive: new THREE.Color(0xff5a36),
+      emissiveIntensity: 0.25,
+      roughness: 0.55,
+    }),
+    norenSento: new THREE.MeshStandardMaterial({
+      map: createSignTexture('#385370', '#f4efe2', ['ゆ'], '#385370'),
+      roughness: 0.9,
+    }),
+    norenIzakaya: new THREE.MeshStandardMaterial({
+      map: createSignTexture('#9c3b32', '#f7efe0', ['麺・酒'], '#9c3b32'),
+      roughness: 0.9,
+    }),
+    // Soft painted contact-shadow & dusk ground-glow materials
+    contactShadow: new THREE.MeshBasicMaterial({
+      map: makeCanvasTexture(128, 128, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, 62);
+        g.addColorStop(0, 'rgba(32, 36, 22, 0.34)');
+        g.addColorStop(0.65, 'rgba(32, 36, 22, 0.16)');
+        g.addColorStop(1, 'rgba(32, 36, 22, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }),
+      transparent: true,
+      depthWrite: false,
+    }),
+    duskGlowPool: new THREE.MeshBasicMaterial({
+      map: makeCanvasTexture(128, 128, (ctx, w, h) => {
+        const g = ctx.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, 62);
+        g.addColorStop(0, 'rgba(255, 190, 96, 0.62)');
+        g.addColorStop(0.5, 'rgba(255, 165, 72, 0.22)');
+        g.addColorStop(1, 'rgba(255, 150, 60, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }),
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+    steamPuff: new THREE.MeshStandardMaterial({
+      color: 0xf4f0e8,
+      transparent: true,
+      opacity: 0.55,
+      roughness: 1.0,
+      depthWrite: false,
     }),
     teaRedCloth: new THREE.MeshStandardMaterial({
       color: 0x9c3d38, // traditional red tea-bench cloth (緋毛氈)

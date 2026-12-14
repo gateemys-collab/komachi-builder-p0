@@ -34,6 +34,9 @@ const DOCK_ICONS = {
   teahouse: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 13l12-6 12 6"/><path d="M7 13v12h18V13"/><path d="M12 20h8a3 3 0 01-8 0z" fill="currentColor" fill-opacity=".14"/><path d="M14 16v1.5M18 16v1.5"/></svg>`,
   bookstore: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 12l11-6 11 6"/><path d="M7 12v14h18V12"/><path d="M11 17v6M14.5 17v6M18 17v6M21.5 17v6"/></svg>`,
   post_office: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l11-6 11 6"/><path d="M7 13v13h18V13"/><path d="M12 17h8M12 20h8M16 20v4"/></svg>`,
+  sento: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12V5h3v9"/><path d="M4 15c4-4 14-4 18 0"/><path d="M6 15v11h16V15"/><path d="M11 21c1-1.5 2-1.5 3 0s2 1.5 3 0"/></svg>`,
+  izakaya: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l24-3"/><path d="M6 13v13h20V11"/><rect x="8.5" y="15" width="3.5" height="5" rx="1.5" fill="currentColor" fill-opacity=".2"/><path d="M15 16h8M15 20h8"/></svg>`,
+  shrine: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c4-5 20-5 24 0"/><path d="M12 9l-2-3M20 9l2-3"/><path d="M8 14v12M24 14v12M6 26h20M13 26v-6h6v6"/></svg>`,
   tree: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="16" cy="13" r="6.5" fill="currentColor" fill-opacity=".14"/><path d="M16 17v9M16 20l-3-2M12 26h8"/></svg>`,
   maple: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 6l2.5 5 5-1-3 4.5 3.5 3.5-5.5-.5-2.5 3-2.5-3-5.5.5 3.5-3.5-3-4.5 5 1L16 6z" fill="currentColor" fill-opacity=".18"/><path d="M16 20v7"/></svg>`,
   bamboo: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 26V8M18 26V6M23 26V11"/><path d="M12 13l-4-2M18 11l4-2M18 17l-3-1.5"/></svg>`,
@@ -1182,10 +1185,58 @@ class KomachiApp {
     this.scene.environmentIntensity = THREE.MathUtils.lerp(d.envIntensity, k.envIntensity, t);
     this.renderer.toneMappingExposure = THREE.MathUtils.lerp(d.exposure, k.exposure, t);
 
-    // Dusk warm glowing shoji windows, shopfronts & hanging lanterns
+    // Dusk warm glowing shoji windows, shopfronts, hanging lanterns & ground glow pools
     this.mats.windowHome.emissiveIntensity = THREE.MathUtils.lerp(d.windowEmissive, k.windowEmissive, t);
     this.mats.windowShop.emissiveIntensity = THREE.MathUtils.lerp(d.shopEmissive, k.shopEmissive, t);
     this.mats.lanternPaper.emissiveIntensity = THREE.MathUtils.lerp(0.08, k.lanternIntensity, t);
+    this.mats.lanternRed.emissiveIntensity = THREE.MathUtils.lerp(0.22, 1.85, t);
+    this.mats.duskGlowPool.opacity = THREE.MathUtils.lerp(0.0, 0.72, Math.pow(t, 1.3));
+  }
+
+  updateSteam(dt) {
+    if (!this.steamGroup) {
+      this.steamGroup = new THREE.Group();
+      this.scene.add(this.steamGroup);
+      this.steamPuffs = [];
+      this.steamSpawnTimer = 0;
+      this.steamGeo = new THREE.SphereGeometry(0.14, 7, 6);
+    }
+
+    this.steamSpawnTimer -= dt;
+    if (this.steamSpawnTimer <= 0 && this.steamPuffs.length < 24) {
+      this.steamSpawnTimer = 0.45;
+      for (const mesh of this.itemMeshes.values()) {
+        if (!mesh.visible || !mesh.userData.steamOrigin) continue;
+        if (Math.random() > 0.55) continue;
+        const worldOrigin = mesh.userData.steamOrigin.clone().applyMatrix4(mesh.matrixWorld);
+        const puff = new THREE.Mesh(this.steamGeo, this.mats.steamPuff);
+        puff.position.copy(worldOrigin);
+        puff.scale.setScalar(0.55);
+        this.steamGroup.add(puff);
+        this.steamPuffs.push({
+          mesh: puff,
+          age: 0,
+          life: 2.6 + Math.random() * 1.1,
+          vx: 0.16 + Math.random() * 0.08,
+          vz: -0.06 + (Math.random() - 0.5) * 0.08,
+        });
+      }
+    }
+
+    for (let i = this.steamPuffs.length - 1; i >= 0; i--) {
+      const p = this.steamPuffs[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        this.steamGroup.remove(p.mesh);
+        this.steamPuffs.splice(i, 1);
+        continue;
+      }
+      const ratio = p.age / p.life;
+      p.mesh.position.y += dt * 0.52;
+      p.mesh.position.x += dt * p.vx;
+      p.mesh.position.z += dt * p.vz;
+      p.mesh.scale.setScalar(0.55 + ratio * 1.35);
+    }
   }
 
   // Project non-blocking floating "未接通道路" badges & evaluate street combos / wishes
@@ -1271,6 +1322,7 @@ class KomachiApp {
 
     this.camCtrl.update(dt);
     this.updateLighting(dt);
+    this.updateSteam(dt * this.simSpeed);
     this.residents.update(dt * this.simSpeed);
     this.statResidentsEl.textContent = String(this.residents.getCount());
     this.projectBadges();
